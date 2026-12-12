@@ -51,7 +51,6 @@ from .format import SheetFormat
 from .month_builder import force_month_recompute
 from .transactions import (
     TRANSACTIONS_COLUMNS,
-    append_transactions,
     delete_last_row,
     get_last_row,
     index_for,

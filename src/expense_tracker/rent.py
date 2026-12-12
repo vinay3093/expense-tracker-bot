@@ -191,7 +191,10 @@ def is_rent_text(text: str) -> bool:
         return True
     if re.search(r"\b(rental car|rent a car|car rental)\b", low):
         return False
-    if re.search(r"\b(trash reimb|amenity fee|deposit waiver|water billing|rent service fee)\b", low):
+    if re.search(
+        r"\b(trash reimb|amenity fee|deposit waiver|water billing|rent service fee)\b",
+        low,
+    ):
         return True
     return bool(re.search(r"\brent\b", low) and re.search(r"\d", low))
 
@@ -249,6 +252,8 @@ def save_rent(book: SheetsBackend, months: list[RentMonth]) -> str:
     if not months:
         return _HELP
     ws = _select_worksheet(book)
+    if _is_purpose_layout(ws):
+        return _save_purpose_layout(ws, months)
     headers = _ensure_headers(ws)
     columns = _columns(headers)
     stored = _read_stored(ws, columns)
@@ -434,7 +439,9 @@ def _select_worksheet(book: SheetsBackend):
     target = next((ws for ws in sheets if getattr(ws, "gid", None) == _RENT_GID), None)
     if target is None and len(sheets) == 1:
         target = sheets[0]
-    if target is not None and (_blank(target) or _usable_header(target)):
+    if target is not None and (
+        _blank(target) or _usable_header(target) or _is_purpose_layout(target)
+    ):
         return target
     if book.has_worksheet("Rent statement"):
         return book.get_worksheet("Rent statement")
@@ -520,7 +527,6 @@ def _read_stored(ws, columns: dict[str, int]) -> dict[tuple[int, int], dict[str,
 
 
 def _write_stored(ws, headers: list[str], columns: dict[str, int], stored: dict) -> None:
-    ordered = [stored[key] for key in sorted(stored)]
     width = max([len(headers), *(index + 1 for index in columns.values())])
     end = col_index_to_letter(width - 1)
     current = ws.get_values(f"A2:{end}")
@@ -558,6 +564,189 @@ def _summary(months: list[RentMonth], stored: dict[tuple[int, int], dict[str, ob
         f"{last}: charges ${float(latest.get('total_charges') or 0):,.2f}, "
         f"paid ${float(latest.get('payments') or 0):,.2f}."
     )
+
+
+_PURPOSE_HEADERS = ("month", "purpose", "date", "bucks spent", "monthly total")
+_PURPOSE_FIELDS: tuple[tuple[str, str, str | None, int], ...] = (
+    ("base_rent", "Rent", None, 1),
+    ("concession", "Concession", None, -1),
+    ("trash_reimb", "Trash reimbursement", None, 1),
+    ("pest", "Pest", None, 1),
+    ("deposit_waiver", "Deposit waiver", None, 1),
+    ("amenity", "Amenity", None, 1),
+    ("rent_service_fee", "Rent service fee", None, 1),
+    ("water", "Water", "water_period", 1),
+    ("sewer", "Sewer", "sewer_period", 1),
+    ("admin", "Water/sewer admin", "admin_period", 1),
+    ("utility_trash", "Utility trash", None, 1),
+    ("insurance", "Insurance", "insurance_period", 1),
+    ("asset_protection", "Asset protection", None, 1),
+    ("late_fee", "Late fee", None, 1),
+    ("package_lockers", "Package lockers", None, 1),
+    ("vacant_service", "Vacant service", None, 1),
+    ("vacant_electric", "Vacant electric", None, 1),
+    ("other_charges", "Payment fee", None, 1),
+    ("other_credits", "Payment fee credit", None, -1),
+    ("deposit_transfer", "Deposit transfer", None, 1),
+)
+_PURPOSE_LABELS = {" ".join(label.lower().split()) for _, label, _, _ in _PURPOSE_FIELDS}
+
+
+def _is_purpose_layout(ws) -> bool:
+    values = ws.get_values("C5:G5")
+    if not values or len(values[0]) < 5:
+        return False
+    return tuple(_norm(str(cell)) for cell in values[0][:5]) == _PURPOSE_HEADERS
+
+
+def _save_purpose_layout(ws, months: list[RentMonth]) -> str:
+    raw_rows = ws.get_values("C6:G200")
+    existing_count = len(raw_rows)
+    by_month: dict[int, list[tuple[str, str, object]]] = {}
+    current_month: int | None = None
+    for raw in raw_rows:
+        padded = list(raw) + [""] * (5 - len(raw))
+        m_cell, purpose, dt_cell, amt_cell = padded[0], padded[1], padded[2], padded[3]
+        if str(m_cell).strip():
+            parsed = _month_in(str(m_cell).lower())
+            if parsed is not None:
+                current_month = parsed
+                by_month.setdefault(current_month, [])
+        if current_month is None:
+            continue
+        if not any(str(cell).strip() for cell in (purpose, dt_cell, amt_cell)):
+            continue
+        by_month[current_month].append((str(purpose).strip(), str(dt_cell).strip(), amt_cell))
+
+    latest_totals: dict[tuple[int, int], tuple[float, float]] = {}
+    for month in months:
+        incoming: list[tuple[str, str, float]] = []
+        for field_name, label, period_field, sign in _PURPOSE_FIELDS:
+            if field_name not in month.amounts:
+                continue
+            val = round(float(month.amounts[field_name]) * sign, 2)
+            if val == 0:
+                continue
+            period = month.periods.get(period_field, "") if period_field else ""
+            incoming.append((label, period, val))
+        prior = by_month.get(month.month, [])
+        if month.full:
+            kept_manual = [
+                row
+                for row in prior
+                if _norm(row[0]) not in _PURPOSE_LABELS
+                and (str(row[1]).strip() or str(row[2]).strip())
+            ]
+            by_month[month.month] = [*incoming, *kept_manual]
+        else:
+            updated = list(prior)
+            for label, period, val in incoming:
+                idx = next(
+                    (i for i, row in enumerate(updated) if _norm(row[0]) == _norm(label)),
+                    None,
+                )
+                if idx is not None:
+                    keep_date = period or updated[idx][1]
+                    updated[idx] = (label, keep_date, val)
+                else:
+                    updated.append((label, period, val))
+            by_month[month.month] = updated
+        total_charges = round(sum(_as_num(row[2]) for row in by_month[month.month]), 2)
+        paid = round(float(month.amounts.get("payments", 0.0)), 2)
+        latest_totals[(month.year, month.month)] = (total_charges, paid)
+
+    grid: list[list[object]] = []
+    merges: list[tuple[int, int]] = []
+    row_no = 6
+    for month_num in sorted(by_month):
+        entries = by_month[month_num]
+        if not entries:
+            continue
+        start = row_no
+        end = row_no + len(entries) - 1
+        month_name = calendar.month_name[month_num]
+        for offset, (purpose, dt_cell, amt_cell) in enumerate(entries):
+            grid.append([
+                month_name if offset == 0 else "",
+                purpose,
+                dt_cell,
+                amt_cell,
+                f"=SUM(F{start}:F{end})" if offset == 0 else "",
+            ])
+        if end > start:
+            merges.append((start, end))
+        row_no = end + 1
+
+    _unmerge_purpose_columns(ws)
+    if grid:
+        ws.update_values(f"C6:G{5 + len(grid)}", grid)
+    if existing_count > len(grid):
+        clear_rows = [["", "", "", "", ""] for _ in range(existing_count - len(grid))]
+        ws.update_values(f"C{6 + len(grid)}:G{5 + existing_count}", clear_rows)
+    _merge_purpose_columns(ws, merges)
+
+    keys = sorted({(m.year, m.month) for m in months})
+    first = f"{calendar.month_name[keys[0][1]]} {keys[0][0]}"
+    last_key = keys[-1]
+    last = f"{calendar.month_name[last_key[1]]} {last_key[0]}"
+    charges, paid = latest_totals[last_key]
+    span = first if first == last else f"{first} through {last}"
+    return (
+        f"Saved rent for {span} on the rent sheet. "
+        f"{last}: charges ${charges:,.2f}, paid ${paid:,.2f}."
+    )
+
+
+def _as_num(value: object) -> float:
+    try:
+        return float(str(value).replace(",", "").replace("$", "").strip())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _unmerge_purpose_columns(ws) -> None:
+    spreadsheet = getattr(ws, "_spreadsheet", None)
+    gid = getattr(ws, "gid", None)
+    if spreadsheet is None or gid is None:
+        return
+    requests = [
+        {
+            "unmergeCells": {
+                "range": {
+                    "sheetId": gid,
+                    "startRowIndex": 5,
+                    "endRowIndex": 200,
+                    "startColumnIndex": col,
+                    "endColumnIndex": col + 1,
+                }
+            }
+        }
+        for col in (2, 6)
+    ]
+    spreadsheet.batch_update({"requests": requests})
+
+
+def _merge_purpose_columns(ws, merges: list[tuple[int, int]]) -> None:
+    spreadsheet = getattr(ws, "_spreadsheet", None)
+    gid = getattr(ws, "gid", None)
+    if spreadsheet is None or gid is None or not merges:
+        return
+    requests = []
+    for start, end in merges:
+        for col in (2, 6):
+            requests.append({
+                "mergeCells": {
+                    "range": {
+                        "sheetId": gid,
+                        "startRowIndex": start - 1,
+                        "endRowIndex": end,
+                        "startColumnIndex": col,
+                        "endColumnIndex": col + 1,
+                    },
+                    "mergeType": "MERGE_ALL",
+                }
+            })
+    spreadsheet.batch_update({"requests": requests})
 
 
 def _norm(value: str) -> str:

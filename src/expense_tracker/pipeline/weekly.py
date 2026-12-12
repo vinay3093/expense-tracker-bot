@@ -102,5 +102,5 @@ def _span(start: date, end: date) -> str:
     if start == end:
         return f"{start.strftime('%b')} {start.day}"
     if start.month == end.month:
-        return f"{start.strftime('%b')} {start.day}–{end.day}"
-    return f"{start.strftime('%b')} {start.day}–{end.strftime('%b')} {end.day}"
+        return f"{start.strftime('%b')} {start.day}-{end.day}"
+    return f"{start.strftime('%b')} {start.day}-{end.strftime('%b')} {end.day}"

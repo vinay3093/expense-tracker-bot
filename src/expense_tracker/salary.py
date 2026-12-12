@@ -163,8 +163,8 @@ def pdf_text(data: bytes) -> str:
 def save_paystub(book: SheetsBackend, stub: PayStub) -> str:
     """Write this paycheck onto the year tab, then keep rows in pay-date order.
 
-    Each month has two rows when both checks exist: the 1st–15th check
-    above the 16th–31st check. A later upload for an earlier month is
+    Each month has two rows when both checks exist: the 1st-15th check
+    above the 16th-31st check. A later upload for an earlier month is
     inserted in that order instead of appended.
     """
     title = str(stub.pay_date.year)
@@ -193,7 +193,8 @@ def is_salary_text(text: str) -> bool:
     ):
         return False
     if re.search(
-        r"\b(pay stub|paystub|paycheck|pay check|gross pay|net pay|take-home|take home|annual salary)\b",
+        r"\b(pay stub|paystub|paycheck|pay check|gross pay|net pay"
+        r"|take-home|take home|annual salary)\b",
         low,
     ):
         return True
@@ -218,7 +219,10 @@ def query_salary(book: SheetsBackend, question: str, *, today: date | None = Non
     if right is not None and _asks(right, r"last month|previous month") and not _has_period(left):
         primary = _month_span(now.year, now.month)
     elif (
-        _asks(left, r"hikes?|raises?|promotions?|pay changes?|latest|last paycheck|last check|most recent")
+        _asks(
+            left,
+            r"hikes?|raises?|promotions?|pay changes?|latest|last paycheck|last check|most recent",
+        )
         and not _has_period(left)
     ):
         primary = _Span("all time", date(2000, 1, 1), date(2100, 1, 1))
@@ -552,7 +556,11 @@ def _load_checks(book: SheetsBackend) -> list[_Check]:
                 if name not in {"Pay date", "Month", "Change type"}
             }
             change_at = index.get("Change type")
-            change = str(row[change_at]).strip() if change_at is not None and change_at < len(row) else ""
+            change = (
+                str(row[change_at]).strip()
+                if change_at is not None and change_at < len(row)
+                else ""
+            )
             checks.append(_Check(pay_date, values, change, values.get("Change %", 0.0)))
     return sorted(checks, key=lambda item: item.pay_date)
 
@@ -769,9 +777,10 @@ def _compare_lines(
     current: float, previous: float, span: _Span, label: str = "",
 ) -> list[str]:
     name = f"{label} " if label else ""
+    delta = current - previous
     return [
         f"{name}{span.label}: ${previous:,.2f}",
-        f"{name}change: ${current - previous:+,.2f} ({_safe_rate(current - previous, previous):+.1%})",
+        f"{name}change: ${delta:+,.2f} ({_safe_rate(delta, previous):+.1%})",
     ]
 
 
@@ -842,7 +851,8 @@ def _ytd_span(year: int, today: date) -> _Span:
 
 def _month_span(year: int, month: int) -> _Span:
     last_day = calendar.monthrange(year, month)[1]
-    return _Span(f"{calendar.month_name[month]} {year}", date(year, month, 1), date(year, month, last_day))
+    label = f"{calendar.month_name[month]} {year}"
+    return _Span(label, date(year, month, 1), date(year, month, last_day))
 
 
 def _quarter_span(year: int, quarter: int) -> _Span:

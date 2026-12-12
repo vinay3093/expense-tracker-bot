@@ -46,7 +46,7 @@ def running_server():
 def _get(server: HealthServer, path: str) -> tuple[int, bytes]:
     url = f"http://127.0.0.1:{server.port}{path}"
     try:
-        with urllib.request.urlopen(url, timeout=2) as resp:  # noqa: S310 - localhost
+        with urllib.request.urlopen(url, timeout=2) as resp:
             return resp.status, resp.read()
     except HTTPError as exc:
         return exc.code, exc.read()

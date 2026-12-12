@@ -28,10 +28,10 @@ from .bot import (
     SummaryProcessor,
     make_edit_handler,
     make_last_handler,
-    make_start_handler,
-    make_summary_handler,
     make_mode_callback_handler,
     make_salary_pdf_handler,
+    make_start_handler,
+    make_summary_handler,
     make_text_handler,
     make_trip_handler,
     make_undo_handler,
@@ -344,7 +344,8 @@ async def _sunday_digest(app: Application) -> None:
             sunday = digest_is_due(local_now(timezone), sent_on)
             if sunday is not None:
                 _, week_end, month_start = digest_windows(sunday)
-                answer = retriever.answer(
+                answer = await asyncio.to_thread(
+                    retriever.answer,
                     RetrievalQuery(
                         intent=Intent.QUERY_PERIOD_TOTAL,
                         time_range=TimeRange(
@@ -352,7 +353,7 @@ async def _sunday_digest(app: Application) -> None:
                             end=week_end,
                             label="month so far",
                         ),
-                    )
+                    ),
                 )
                 text = build_digest(sunday, answer.matched_rows)
                 for user_id in user_ids:

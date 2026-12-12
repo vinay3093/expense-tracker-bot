@@ -135,7 +135,11 @@ class TripService:
         lower = body.lower()
         if lower.startswith("/trip"):
             body = body.split(None, 1)[1] if " " in body else "help"
-        elif _DATE.search(body) and "trip" in lower and re.search(r"\b(create|start|make|add)\b", lower):
+        elif (
+            _DATE.search(body)
+            and "trip" in lower
+            and re.search(r"\b(create|start|make|add)\b", lower)
+        ):
             body = "create " + body
         elif lower in {"end trip", "end the trip", "close trip", "close the trip"}:
             body = "close"
@@ -249,7 +253,7 @@ class TripService:
                 except (TypeError, ValueError):
                     same_amount = False
                 if same_day and same_kind and same_amount:
-                    ws.update_values(f"H{offset + 2}", [[getattr(expense, "expense_no")]])
+                    ws.update_values(f"H{offset + 2}", [[expense.expense_no]])
                     used.add(marker)
                     break
 

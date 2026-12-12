@@ -46,10 +46,10 @@ class _HealthHandler(BaseHTTPRequestHandler):
     # Suppress the default "127.0.0.1 - - [date] GET / 200" noise.
     # Health pings happen every few minutes; logging each one drowns
     # the *interesting* logs (LLM calls, expense writes).
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+    def log_message(self, format: str, *args: object) -> None:
         return
 
-    def do_GET(self) -> None:  # noqa: N802 — required by BaseHTTPRequestHandler
+    def do_GET(self) -> None:
         self._respond(write_body=True)
 
     # UptimeRobot, Pingdom, StatusCake and most other free uptime
@@ -61,7 +61,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
     #
     # We answer HEAD with the same status + headers as GET but skip
     # writing the body (per RFC 7231 §4.3.2).
-    def do_HEAD(self) -> None:  # noqa: N802 — required by BaseHTTPRequestHandler
+    def do_HEAD(self) -> None:
         self._respond(write_body=False)
 
     def _respond(self, *, write_body: bool) -> None:

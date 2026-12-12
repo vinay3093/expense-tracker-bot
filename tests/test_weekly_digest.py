@@ -54,13 +54,13 @@ def test_second_sunday_shows_the_week_and_the_month():
         ],
     )
     week, month = text.split("\n\n")
-    assert week.startswith("Week of Nov 2–8")
+    assert week.startswith("Week of Nov 2-8")
     assert "Food" in week and "$6.40" in week
     assert "Party" in week and "$42.00" in week
     assert "Tesla Car" in week
     assert "$10.00" not in week
     assert "$99.00" not in week
-    assert month.startswith("November so far (Nov 1–8)")
+    assert month.startswith("November so far (Nov 1-8)")
     assert "$16.40" in month
     assert "$76.67" in month
 
@@ -79,7 +79,7 @@ def test_new_month_does_not_include_the_previous_month():
 
 def test_empty_week_still_reports_the_month():
     text = build_digest(date(2026, 11, 8), [_row(1, "Groceries", 20)])
-    assert "Week of Nov 2–8\nNo expenses." in text
+    assert "Week of Nov 2-8\nNo expenses." in text
     assert "Groceries" in text
     assert "$20.00" in text
 

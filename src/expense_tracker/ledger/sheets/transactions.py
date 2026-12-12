@@ -444,7 +444,12 @@ def _apply_transactions_formatting(ws: WorksheetHandle, sheet_format: SheetForma
         if c.type is not ColumnType.NUMBER:
             continue
         letter = col_for(c.key)
-        col_number_format = "0" if c.key in {"year", "expense_no"} else fmt.number_format
+        if c.key in {"year", "expense_no"}:
+            col_number_format = "0"
+        elif c.key == "fx_rate":
+            col_number_format = "0.0000"
+        else:
+            col_number_format = fmt.number_format
         ws.format_range(
             f"{letter}2:{letter}",
             CellFormat(number_format=col_number_format),

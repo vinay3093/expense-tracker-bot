@@ -36,7 +36,18 @@ def handle_chat_action(text: str, pipeline: object) -> str | None:
             return "Trips need the Sheets ledger."
         return trips.use_daily()
 
-    switched = _trip_label(low, ("switch to", "switch back to", "resume", "go back to", "back to", "go to", "move to", "open", "use"))
+    switch_phrases = (
+        "switch to",
+        "switch back to",
+        "resume",
+        "go back to",
+        "back to",
+        "go to",
+        "move to",
+        "open",
+        "use",
+    )
+    switched = _trip_label(low, switch_phrases)
     if switched is not None:
         return _resume(pipeline, switched)
 
@@ -69,7 +80,8 @@ def handle_chat_action(text: str, pipeline: object) -> str | None:
 
 def _is_daily(low: str) -> bool:
     return bool(re.search(
-        r"\b(switch to daily|back to daily|go to daily|daily mode|use daily|only daily|log to daily|daily only)\b",
+        r"\b(switch to daily|back to daily|go to daily|daily mode"
+        r"|use daily|only daily|log to daily|daily only)\b",
         low,
     ))
 
@@ -243,7 +255,9 @@ def _apply_edit(
     if found is None:
         return "Expense numbers need the Sheets ledger."
     try:
-        before = next(item for item in load_expenses(found[0], found[1]) if item.expense_no == number)
+        before = next(
+            item for item in load_expenses(found[0], found[1]) if item.expense_no == number
+        )
     except StopIteration:
         return f"No expense #{number}."
     except Exception as exc:

@@ -93,6 +93,34 @@ def test_a_used_tab_is_left_alone():
     assert book.has_worksheet("Rent statement")
 
 
+def test_purpose_layout_updates_in_place_and_keeps_manual_rows():
+    book = FakeSheetsBackend(title="USA_Appartments")
+    ws = book.create_worksheet("Jefferson Railhead, Frisco-Tx", rows=60, cols=10)
+    ws.update_values("C4:G5", [
+        ["2026", "", "", "", ""],
+        ["Month", "Purpose", "Date", "Bucks Spent", "Monthly total"],
+    ])
+    ws.update_values("C6:G9", [
+        ["April", "Rent", "", 1840.0, "=SUM(F6:F7)"],
+        ["", "Renters Insurance", "March 31st", 6.66, ""],
+        ["December", "Rent", "", "", "=SUM(F8:F9)"],
+        ["", "Electricity", "", "", ""],
+    ])
+    save_rent(book, parse_rent_statement(_STATEMENT))
+    assert not book.has_worksheet("Rent statement")
+    rows = ws.get_values("C6:G35")
+    purposes = [r[1] for r in rows if r and len(r) > 1 and r[1]]
+    assert "Renters Insurance" in purposes
+    assert "Water" in purposes
+    assert any(r[0] == "November" and r[4].startswith("=SUM(") for r in rows)
+
+    edited = parse_rent_update("rent entry water 50 for December 2026")
+    assert edited is not None
+    save_rent(book, [edited])
+    rows = ws.get_values("C6:G35")
+    assert any(r[1] == "Water" and r[3] == 50.0 for r in rows)
+
+
 def test_rent_phrases_do_not_include_a_rental_car():
     assert is_rent_text("rent entry")
     assert is_rent_text("paid rent 1840")
