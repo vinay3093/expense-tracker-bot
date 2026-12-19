@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker Bot — Interactive Architecture & AI Showcase</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-soft: #0e1526;
+      --card: rgba(17, 25, 45, 0.78);
+      --card-border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(1000px 500px at 85% 0%, rgba(168, 85, 247, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top Nav */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.78);
+      border-bottom: 1px solid var(--card-border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px 0; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 12px var(--green);
+    }
+    .nav-links { display: flex; gap: 18px; font-size: 0.88rem; }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Audience Switcher */
+    .audience-bar {
+      display: inline-flex; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--card-border); border-radius: 999px; padding: 4px; gap: 4px;
+    }
+    .aud-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    .aud-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    }
+
+    /* Hero */
+    .hero { padding: 64px 0 40px; text-align: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.28); margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+      line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 16px;
+      background: linear-gradient(135deg, #fff 30%, #bae6fd 70%, #e9d5ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      max-width: 760px; margin: 0 auto 30px; color: var(--muted); font-size: 1.06rem;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-top: 28px;
+    }
+    .stat {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 18px; text-align: left;
+    }
+    .stat-val { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-lbl { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .sec-head { margin-bottom: 24px; }
+    .sec-kicker {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -0.02em; margin-bottom: 8px; }
+    .sec-desc { color: var(--muted); max-width: 760px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 18px; padding: 22px; backdrop-filter: blur(10px);
+    }
+
+    /* Simulator */
+    .sim-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
+    @media (max-width: 920px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .preset-btn {
+      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--card-border);
+      color: var(--text); padding: 7px 12px; border-radius: 10px; font-size: 0.8rem;
+      cursor: pointer; transition: all .2s;
+    }
+    .preset-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .chat-box {
+      background: #0a1020; border: 1px solid var(--card-border); border-radius: 14px;
+      height: 290px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .msg {
+      max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 0.88rem;
+      white-space: pre-wrap; animation: pop .22s ease-out;
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: rgba(30, 41, 59, 0.95); border: 1px solid var(--card-border); border-bottom-left-radius: 4px; }
+    .msg-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; display: inline-block; }
+
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input {
+      flex: 1; background: #0a1020; border: 1px solid var(--card-border);
+      color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; outline: none;
+    }
+    .chat-input-row input:focus { border-color: var(--accent); }
+    .send-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; color: #fff; font-weight: 700; padding: 0 18px; border-radius: 10px; cursor: pointer;
+    }
+
+    /* Pipeline Visualizer */
+    .pipe-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 600px) { .pipe-steps { grid-template-columns: repeat(2, 1fr); } }
+    .pipe-node {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--card-border);
+      border-radius: 12px; padding: 10px 12px; transition: all .25s; opacity: 0.55;
+    }
+    .pipe-node.active {
+      opacity: 1; border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.25); transform: translateY(-2px);
+    }
+    .pipe-node.active.det { border-color: var(--green); box-shadow: 0 0 18px rgba(34, 197, 94, 0.25); }
+    .pipe-node.active.ai { border-color: var(--accent-2); box-shadow: 0 0 18px rgba(168, 85, 247, 0.28); }
+    .pipe-node.skipped { opacity: 0.28; }
+    .pipe-title { font-size: 0.78rem; font-weight: 700; }
+    .pipe-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .payload-box {
+      background: #060a14; border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 12px; font-family: var(--mono); font-size: 0.76rem; color: #cbd5e1;
+      overflow-x: auto; margin-bottom: 14px; min-height: 92px;
+    }
+
+    /* Mini Sheet */
+    .sheet-wrap { overflow-x: auto; border: 1px solid var(--card-border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th { background: #1e293b; color: #e2e8f0; text-align: left; padding: 8px 10px; font-weight: 600; }
+    td { padding: 7px 10px; border-top: 1px solid rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+    tr.flash { background: rgba(34, 197, 94, 0.18); transition: background 1.2s; }
+
+    /* Interactive Architecture Map */
+    .arch-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .arch-grid { grid-template-columns: 1fr; } }
+    .arch-nodes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .arch-btn {
+      text-align: left; background: rgba(15, 23, 42, 0.88); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 14px; color: var(--text); cursor: pointer; transition: all .2s;
+    }
+    .arch-btn:hover, .arch-btn.selected {
+      border-color: var(--accent); background: rgba(30, 41, 59, 0.95);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15);
+    }
+    .arch-badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .b-ai { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .b-det { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .b-infra { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .b-data { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    /* Quota Before / After */
+    .toggle-row { display: flex; gap: 10px; margin-bottom: 18px; }
+    .mode-pill {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.85); color: var(--muted); font-weight: 600; cursor: pointer;
+    }
+    .mode-pill.active-bad { border-color: var(--rose); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    .mode-pill.active-good { border-color: var(--green); color: #86efac; background: rgba(34, 197, 94, 0.14); }
+    .quota-bars { display: grid; gap: 12px; }
+    .bar-row { display: grid; grid-template-columns: 180px 1fr 80px; align-items: center; gap: 12px; font-size: 0.85rem; }
+    .bar-track { height: 12px; background: rgba(148, 163, 184, 0.14); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .45s ease; }
+
+    /* Privacy Boundary */
+    .boundary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 780px) { .boundary-grid { grid-template-columns: 1fr; } }
+    .list-clean { list-style: none; display: grid; gap: 10px; margin-top: 12px; font-size: 0.9rem; color: #cbd5e1; }
+    .list-clean li::before { content: "• "; color: var(--accent); font-weight: 800; }
+
+    footer {
+      border-top: 1px solid var(--card-border); padding: 32px 0 48px;
+      text-align: center; color: var(--muted); font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Expense Tracker Bot</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#simulator">Live Simulator</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#quota">Quota Engineering</a>
+        <a href="#privacy">AI & Privacy</a>
+      </nav>
+      <div class="audience-bar" role="tablist" aria-label="Audience perspective">
+        <button class="aud-btn active" data-aud="exec">Executive</button>
+        <button class="aud-btn" data-aud="product">Product</button>
+        <button class="aud-btn" data-aud="eng">Engineering</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="pill">Live Production System · $0/month Free-Tier Stack</div>
+      <h1>Plain-English Finance.<br/>Hybrid AI + Deterministic Architecture.</h1>
+      <p class="hero-sub" id="heroCopy">
+        Text a Telegram bot like a teammate—get structured Google Sheets, multi-currency conversion,
+        trip budgets, Sunday digests, and private PDF ingestion for pay stubs and rent.
+      </p>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-val" style="color:var(--green)">$0 / mo</div>
+          <div class="stat-lbl">Render Free + Groq 120B + Google Sheets + GitHub CI</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--accent)">2-Stage AI</div>
+          <div class="stat-lbl">Intent classification + Pydantic schema extraction</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--accent-2)">Zero-LLM PII</div>
+          <div class="stat-lbl">Pay stubs & rent PDFs parsed 100% in RAM</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--amber)">1-Row Write</div>
+          <div class="stat-lbl">Quota-safe append with permanent #N expense IDs</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE SIMULATOR -->
+    <section id="simulator">
+      <div class="sec-head">
+        <div class="sec-kicker">Interactive Demo</div>
+        <h2>Try the End-to-End Pipeline Live</h2>
+        <p class="sec-desc">
+          Pick a scenario or type any message below. Watch how the router decides between
+          <strong>Zero-LLM Deterministic Python</strong> and the <strong>Groq 120B AI Pipeline</strong>,
+          then updates the live spreadsheet preview.
+        </p>
+      </div>
+
+      <div class="sim-grid">
+        <!-- Left: Telegram Chat -->
+        <div class="card">
+          <div class="preset-row">
+            <button class="preset-btn" data-msg="spent $6.50 on coffee at Starbucks">☕ Coffee ($6.50)</button>
+            <button class="preset-btn" data-msg="1500 INR groceries yesterday at Costco">🇮🇳 Multi-Currency (INR)</button>
+            <button class="preset-btn" data-msg="uber 48 to airport (California trip)">✈️ Trip Expense</button>
+            <button class="preset-btn" data-msg="change expense 160 to 42">✏️ Edit #160</button>
+            <button class="preset-btn" data-msg="sal: [PayStub_Nov2026.pdf]">📄 Pay Stub PDF</button>
+            <button class="preset-btn" data-msg="rent entry water 45 for December 2026">🏠 Rent Update</button>
+          </div>
+
+          <div class="chat-box" id="chatBox">
+            <div class="msg bot">
+              <span class="msg-tag" style="color:var(--accent)">Bot Ready</span><br/>
+              Click any preset above or type an expense like <em>"spent 24 on lunch at Chipotle"</em>.
+            </div>
+          </div>
+
+          <div class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="Type a message (e.g. spent 19 on pizza today)..." />
+            <button class="send-btn" id="sendBtn">Send</button>
+          </div>
+        </div>
+
+        <!-- Right: Pipeline + Payload + Mini Sheet -->
+        <div class="card">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-bottom:8px;">
+            LIVE EXECUTION TRACE
+          </div>
+          <div class="pipe-steps" id="pipeSteps">
+            <div class="pipe-node" data-step="auth">
+              <div class="pipe-title">1. Allow-List Auth</div>
+              <div class="pipe-sub">Verify Telegram ID</div>
+            </div>
+            <div class="pipe-node" data-step="router">
+              <div class="pipe-title">2. Deterministic Router</div>
+              <div class="pipe-sub">Sal / Rent / Edit / Trip</div>
+            </div>
+            <div class="pipe-node" data-step="llm">
+              <div class="pipe-title">3. Groq 120B (2-Stage)</div>
+              <div class="pipe-sub">Intent + Pydantic JSON</div>
+            </div>
+            <div class="pipe-node" data-step="fx">
+              <div class="pipe-title">4. FX Converter</div>
+              <div class="pipe-sub">Cached live rates</div>
+            </div>
+            <div class="pipe-node" data-step="write">
+              <div class="pipe-title">5. Sheets Write</div>
+              <div class="pipe-sub">1-row append + #N</div>
+            </div>
+            <div class="pipe-node" data-step="reply">
+              <div class="pipe-title">6. Resilient Reply</div>
+              <div class="pipe-sub">Confirm + mode buttons</div>
+            </div>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;" id="payloadLabel">
+            STRUCTURED OUTPUT / ROUTE DECISION
+          </div>
+          <pre class="payload-box" id="payloadBox">// Send a message to inspect the live route, latency, and extracted schema.</pre>
+
+          <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;">
+            LIVE SHEET PREVIEW (Transactions Tab)
+          </div>
+          <div class="sheet-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Note / Vendor</th>
+                  <th>USD</th>
+                  <th>Trip</th>
+                </tr>
+              </thead>
+              <tbody id="sheetBody">
+                <tr><td>#158</td><td>2026-11-18</td><td>Groceries</td><td>Trader Joe's</td><td>$23.92</td><td>—</td></tr>
+                <tr><td>#159</td><td>2026-11-18</td><td>Party</td><td>Drinks</td><td>$10.00</td><td>—</td></tr>
+                <tr id="row-160"><td>#160</td><td>2026-11-19</td><td>Tesla Car</td><td>Supercharger</td><td>$35.00</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLICKABLE ARCHITECTURE -->
+    <section id="architecture">
+      <div class="sec-head">
+        <div class="sec-kicker">System Map</div>
+        <h2>Click Any Component to Inspect It</h2>
+        <p class="sec-desc">
+          Every layer is cleanly decoupled behind Python Protocols so Google Sheets can be swapped
+          for Postgres/NocoDB and Groq can be swapped for OpenAI or Anthropic with zero pipeline rewrites.
+        </p>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-nodes" id="archNodes">
+          <button class="arch-btn selected" data-node="telegram">
+            <span class="arch-badge b-infra">Interface</span>
+            <div style="font-weight:700">Telegram Long-Poller</div>
+            <div style="font-size:0.8rem;color:var(--muted)">PTB v21 · Async · Inline Buttons</div>
+          </button>
+          <button class="arch-btn" data-node="router">
+            <span class="arch-badge b-det">Deterministic</span>
+            <div style="font-weight:700">Deterministic-First Router</div>
+            <div style="font-size:0.8rem;color:var(--muted)">Zero-LLM for commands & PDFs</div>
+          </button>
+          <button class="arch-btn" data-node="groq">
+            <span class="arch-badge b-ai">AI Engine</span>
+            <div style="font-weight:700">Groq · openai/gpt-oss-120b</div>
+            <div style="font-size:0.8rem;color:var(--muted)">2-stage intent + Pydantic + repair</div>
+          </button>
+          <button class="arch-btn" data-node="pdf">
+            <span class="arch-badge b-det">Privacy Sandbox</span>
+            <div style="font-weight:700">In-Memory PDF Parsers</div>
+            <div style="font-size:0.8rem;color:var(--muted)">Pay stubs & rent via pypdf</div>
+          </button>
+          <button class="arch-btn" data-node="sheets">
+            <span class="arch-badge b-data">Storage</span>
+            <div style="font-weight:700">LedgerBackend (Sheets / PG)</div>
+            <div style="font-size:0.8rem;color:var(--muted)">Single-row append + retry + UUID</div>
+          </button>
+          <button class="arch-btn" data-node="digest">
+            <span class="arch-badge b-infra">Automation</span>
+            <div style="font-weight:700">Sunday 6pm Digest & CI/CD</div>
+            <div style="font-size:0.8rem;color:var(--muted)">asyncio.to_thread · Python 3.10–3.12</div>
+          </button>
+        </div>
+
+        <div class="card" id="archDetail">
+          <!-- populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- QUOTA ENGINEERING -->
+    <section id="quota">
+      <div class="sec-head">
+        <div class="sec-kicker">Production Reliability</div>
+        <h2>Solving Real-World Google Sheets Quotas</h2>
+        <p class="sec-desc">
+          Logging two expenses back-to-back originally triggered Google <code>429 Quota Exceeded</code>
+          errors. Toggle between Before and After to see how we engineered the write path.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="toggle-row">
+          <button class="mode-pill" id="btnBefore">Before Optimization</button>
+          <button class="mode-pill active-good" id="btnAfter">After Optimization (Live)</button>
+        </div>
+        <div class="quota-bars" id="quotaBars"></div>
+        <p id="quotaNote" style="margin-top:16px;font-size:0.9rem;color:var(--muted);"></p>
+      </div>
+    </section>
+
+    <!-- PRIVACY & AI BOUNDARIES -->
+    <section id="privacy">
+      <div class="sec-head">
+        <div class="sec-kicker">Responsible AI Design</div>
+        <h2>Where AI Is Used — and Where It Is Deliberately Blocked</h2>
+        <p class="sec-desc">
+          Good AI engineering is knowing when <em>not</em> to call an LLM. We use AI where language is messy,
+          and deterministic Python where accuracy, speed, or privacy is non-negotiable.
+        </p>
+      </div>
+
+      <div class="boundary-grid">
+        <div class="card" style="border-color:rgba(168,85,247,0.35)">
+          <span class="arch-badge b-ai">Sent to Groq 120B</span>
+          <h3 style="margin-top:4px">Messy Human Language</h3>
+          <ul class="list-clean">
+            <li>Free-text expense logging (<em>"1500 INR groceries yesterday at Costco"</em>).</li>
+            <li>Relative date resolution in user timezone (<em>"last Tuesday"</em>).</li>
+            <li>Category inference mapped against <code>categories.yaml</code> aliases.</li>
+            <li>Natural-language spending questions (<em>"how much on food this month?"</em>).</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-color:rgba(34,197,94,0.35)">
+          <span class="arch-badge b-det">100% Zero-LLM (Local Python)</span>
+          <h3 style="margin-top:4px">Sensitive Data & Exact Commands</h3>
+          <ul class="list-clean">
+            <li><strong>Pay stubs &amp; Rent PDFs:</strong> Parsed in RAM with <code>pypdf</code>; never written to disk, never sent to Groq, no SSN/bank data stored.</li>
+            <li><strong>Ledger edits &amp; deletes:</strong> <code>delete expense 12</code>, <code>change expense 12 to 50</code>, with confirmation for $200+ deletes.</li>
+            <li><strong>Trip &amp; Mode switches:</strong> <code>switch to daily</code>, <code>make a California trip...</code>.</li>
+            <li><strong>Weekly Digests &amp; Rollups:</strong> Pure Python aggregation + Google Sheets <code>SUMIFS</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Expense Tracker Bot · Built with Python, Telegram, Groq <code>openai/gpt-oss-120b</code>, Google Sheets, and GitHub Actions CI.
+    </div>
+  </footer>
+
+  <script>
+    // Audience copy
+    const audienceCopy = {
+      exec: "Text a Telegram bot like a teammate—get structured Google Sheets, multi-currency conversion, trip budgets, Sunday digests, and private PDF ingestion for pay stubs and rent. Entire production stack runs for $0/month.",
+      product: "Zero-friction conversational UX: plain-English logging, permanent #N expense numbers for chat edits/deletes, inline Daily vs. Trip mode buttons, in-place rent updates, and automated Sunday 6pm category digests.",
+      eng: "Hybrid deterministic-first router in front of a two-stage Groq (openai/gpt-oss-120b) Pydantic extractor, backed by a pluggable LedgerBackend Protocol, quota-safe 1-row Sheets appends, asyncio.to_thread I/O, and Python 3.10–3.12 CI."
+    };
+
+    let currentAud = "exec";
+    document.querySelectorAll(".aud-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".aud-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentAud = btn.dataset.aud;
+        document.getElementById("heroCopy").textContent = audienceCopy[currentAud];
+        renderArchDetail(selectedArch);
+      });
+    });
+
+    // Simulator
+    let nextNo = 161;
+    const chatBox = document.getElementById("chatBox");
+    const payloadBox = document.getElementById("payloadBox");
+    const sheetBody = document.getElementById("sheetBody");
+
+    function addMsg(role, text, tag, tagColor) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      if (tag) {
+        div.innerHTML = `<span class="msg-tag" style="color:${tagColor}">${tag}</span><br/>${text}`;
+      } else {
+        div.textContent = text;
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function resetSteps() {
+      document.querySelectorAll(".pipe-node").forEach(n => {
+        n.classList.remove("active", "det", "ai", "skipped");
+      });
+    }
+
+    function highlightSteps(activeList, mode) {
+      resetSteps();
+      const all = ["auth", "router", "llm", "fx", "write", "reply"];
+      all.forEach(s => {
+        const el = document.querySelector(`.pipe-node[data-step="${s}"]`);
+        if (!activeList.includes(s)) el.classList.add("skipped");
+      });
+      activeList.forEach((s, idx) => {
+        setTimeout(() => {
+          const el = document.querySelector(`.pipe-node[data-step="${s}"]`);
+          el.classList.add("active", mode);
+        }, idx * 140);
+      });
+    }
+
+    function runSimulation(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      addMsg("user", text);
+      const low = text.toLowerCase();
+
+      // 1. Salary PDF / text
+      if (low.startsWith("sal:") || low.includes("paystub") || low.includes("pay stub")) {
+        highlightSteps(["auth", "router", "write", "reply"], "det");
+        payloadBox.textContent = JSON.stringify({
+          route: "deterministic.salary_parser",
+          llm_called: false,
+          privacy: "in-memory pypdf (zero disk, zero LLM)",
+          target_workbook: "Salary Review",
+          extracted: { pay_date: "2026-11-15", gross_pay: "parsed", net_pay: "parsed", ssn_stored: false }
+        }, null, 2);
+        setTimeout(() => {
+          addMsg("bot", "Saved pay stub to Salary Review (sorted by pay date). Sensitive fields never left memory.", "Zero-LLM · Private", "var(--green)");
+        }, 420);
+        return;
+      }
+
+      // 2. Rent entry
+      if (low.startsWith("rent entry")) {
+        highlightSteps(["auth", "router", "write", "reply"], "det");
+        payloadBox.textContent = JSON.stringify({
+          route: "deterministic.rent_parser",
+          llm_called: false,
+          target_workbook: "USA_Appartments (Month/Purpose layout)",
+          action: "in-place update + preserve manual rows + re-merge C/G",
+          parsed: { month: "December 2026", purpose: "Water", amount: 45.00 }
+        }, null, 2);
+        setTimeout(() => {
+          addMsg("bot", "Saved rent for December 2026 on the rent sheet (Water $45.00). Monthly =SUM updated in place.", "Zero-LLM · In-Place", "var(--green)");
+        }, 420);
+        return;
+      }
+
+      // 3. Edit expense
+      const editMatch = low.match(/change expense\s+(\d+)\s+to\s+(\d+(?:\.\d+)?)/);
+      if (editMatch) {
+        const num = editMatch[1];
+        const amt = parseFloat(editMatch[2]).toFixed(2);
+        highlightSteps(["auth", "router", "write", "reply"], "det");
+        payloadBox.textContent = JSON.stringify({
+          route: "deterministic.chat_actions.update_expense",
+          llm_called: false,
+          expense_no: Number(num),
+          new_amount_usd: Number(amt),
+          sheets_calls: 2
+        }, null, 2);
+        setTimeout(() => {
+          const r = document.getElementById("row-" + num);
+          if (r) {
+            r.children[4].textContent = "$" + amt;
+            r.classList.add("flash");
+            setTimeout(() => r.classList.remove("flash"), 1200);
+          }
+          addMsg("bot", `Updated expense #${num} to $${amt}.`, "Zero-LLM · Instant", "var(--green)");
+        }, 420);
+        return;
+      }
+
+      // 4. AI Expense Path
+      const isInr = low.includes("inr");
+      const isTrip = low.includes("trip") || low.includes("california") || low.includes("airport");
+      const amtMatch = text.match(/(\d+(?:\.\d+)?)/);
+      const rawAmt = amtMatch ? parseFloat(amtMatch[1]) : 18.50;
+      const fxRate = isInr ? 0.0119 : 1.0;
+      const usd = +(rawAmt * fxRate).toFixed(2);
+      const cat = low.includes("coffee") || low.includes("lunch") || low.includes("pizza") ? "Food"
+        : low.includes("groc") || low.includes("costco") ? "Groceries"
+        : low.includes("uber") || low.includes("airport") ? "Travelling"
+        : "Miscellaneous";
+      const note = text.replace(/spent|\$|inr|\d+(\.\d+)?|today|yesterday|on|at/gi, "").trim() || "Expense";
+      const no = nextNo++;
+
+      highlightSteps(["auth", "router", "llm", "fx", "write", "reply"], "ai");
+      payloadBox.textContent = JSON.stringify({
+        route: "ai.orchestrator (Groq openai/gpt-oss-120b)",
+        stage_1_intent: "log_expense",
+        stage_2_pydantic: {
+          date: "2026-12-19",
+          category: cat,
+          note: note.slice(0, 32),
+          amount: rawAmt,
+          currency: isInr ? "INR" : "USD",
+          fx_rate: fxRate,
+          amount_usd: usd,
+          trip: isTrip ? "California" : null,
+          expense_no: no
+        },
+        sheets_write: "1-row append (no full-tab rewrite)"
+      }, null, 2);
+
+      setTimeout(() => {
+        const tr = document.createElement("tr");
+        tr.id = "row-" + no;
+        tr.className = "flash";
+        tr.innerHTML = `<td>#${no}</td><td>2026-12-19</td><td>${cat}</td><td>${note.slice(0,22)}</td><td>$${usd.toFixed(2)}</td><td>${isTrip ? "California" : "—"}</td>`;
+        sheetBody.appendChild(tr);
+        setTimeout(() => tr.classList.remove("flash"), 1200);
+        addMsg(
+          "bot",
+          `Logged $${usd.toFixed(2)} ${cat} (${note.slice(0,28)}). Expense #${no}${isTrip ? "\nCopied to California trip tab." : ""}`,
+          isInr ? "Groq 120B + FX" : "Groq 120B · 1-Row Write",
+          "var(--accent-2)"
+        );
+      }, 650);
+    }
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => runSimulation(btn.dataset.msg));
+    });
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      const inp = document.getElementById("chatInput");
+      runSimulation(inp.value);
+      inp.value = "";
+    });
+    document.getElementById("chatInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("sendBtn").click();
+    });
+
+    // Architecture Explorer
+    const archData = {
+      telegram: {
+        title: "Telegram Long-Poller & Health Server",
+        exec: "Works on any phone or laptop with no custom app to build or maintain. Inline buttons let you switch between Daily and Trip mode in one tap.",
+        product: "Handles text, commands (/summary, /trip, /undo), inline callbacks, and PDF uploads with typing indicators and friendly fail-safe replies.",
+        eng: "python-telegram-bot v21 long-polling wrapped in a custom asyncio bootstrap. Sync I/O runs in asyncio.to_thread. A tiny daemon HTTP server answers GET /health for Render uptime probes."
+      },
+      router: {
+        title: "Deterministic-First Router",
+        exec: "Instant responses and zero AI mistakes on commands like deleting or editing an expense.",
+        product: "Routes salary, rent, delete/edit/show, and trip commands before the LLM ever sees the message. Deletes of $200+ require explicit confirmation.",
+        eng: "MessageProcessor.process runs strict regex/prefix guards (is_salary_text, is_rent_text, handle_chat_action, trips.handle) before falling through to ChatPipeline.chat."
+      },
+      groq: {
+        title: "Two-Stage AI Extraction (Groq · openai/gpt-oss-120b)",
+        exec: "Understands messy everyday phrasing in any currency for $0/month on Groq's free tier.",
+        product: "Resolves relative dates ('yesterday', 'last Friday') in your local timezone and maps informal merchant names to clean canonical categories.",
+        eng: "Stage 1 classifies intent; Stage 2 extracts strict Pydantic models (ExpenseEntry / RetrievalQuery) with JSON repair and tenacity exponential-backoff retries on 429/5xx."
+      },
+      pdf: {
+        title: "In-Memory PDF Privacy Sandbox",
+        exec: "Pay stubs and rent statements stay completely private—never uploaded to an AI model and never saved to disk.",
+        product: "Drop a pay-stub PDF with 'sal:' or a rent PDF with 'rent entry' to update dedicated spreadsheets automatically.",
+        eng: "BytesIO + pypdf parses PDFs purely in RAM. Sensitive fields (SSN, bank accounts, addresses) are discarded. Rent writer detects C5:G5 Month/Purpose layouts and updates in place with merge preservation."
+      },
+      sheets: {
+        title: "Pluggable LedgerBackend (Google Sheets + Postgres Ready)",
+        exec: "Google Sheets gives everyone a familiar, shareable live dashboard—while the codebase is already ready for a database if it ever scales.",
+        product: "Transactions tab feeds Monthly and YTD SUMIFS tabs automatically. Debug columns (Source, Trace ID, Expense ID) are hidden; FX Rate shows 4 decimals.",
+        eng: "Abstract LedgerBackend Protocol decouples business logic from storage. Sheets adapter uses format-once init, 1-row append for chronological writes, trip registry caching, and 429/5xx retry."
+      },
+      digest: {
+        title: "Automated Sunday Digest & CI/CD",
+        exec: "Every Sunday at 6 PM, you automatically get a clean breakdown of what you spent this week and this month—no need to open a spreadsheet.",
+        product: "First Sunday of the month sends 1 block; later Sundays send this week + month-to-date. Weeks clip cleanly at the 1st of the month.",
+        eng: "Background asyncio task offloads Sheets reads via asyncio.to_thread. GitHub Actions CI runs Ruff linting and full pytest across Python 3.10, 3.11, and 3.12 on every push; Render auto-deploys main."
+      }
+    };
+
+    let selectedArch = "telegram";
+    function renderArchDetail(key) {
+      selectedArch = key;
+      const d = archData[key];
+      const label = currentAud === "exec" ? "Executive View" : currentAud === "product" ? "Product View" : "Engineering View";
+      document.getElementById("archDetail").innerHTML = `
+        <span class="arch-badge b-infra">${label}</span>
+        <h3 style="margin:6px 0 10px;font-size:1.25rem">${d.title}</h3>
+        <p style="color:#cbd5e1;font-size:0.95rem;margin-bottom:16px">${d[currentAud]}</p>
+        <div style="border-top:1px solid var(--card-border);padding-top:14px;display:grid;gap:8px;font-size:0.82rem;color:var(--muted)">
+          <div><strong style="color:var(--text)">Executive:</strong> ${d.exec}</div>
+          <div><strong style="color:var(--text)">Engineering:</strong> ${d.eng}</div>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll(".arch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".arch-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        renderArchDetail(btn.dataset.node);
+      });
+    });
+    renderArchDetail("telegram");
+
+    // Quota Before / After
+    const quotaStates = {
+      before: {
+        color: "var(--rose)",
+        bars: [
+          { name: "Tab Reformatting", pct: 95, val: "Every msg" },
+          { name: "Rows Rewritten", pct: 100, val: "All 160+" },
+          { name: "Trip Registry Reads", pct: 90, val: "3x / msg" },
+          { name: "429 Quota Risk", pct: 88, val: "High" }
+        ],
+        note: "Previously, logging two expenses back-to-back reformatted the whole sheet, rewrote every row to sort, and reloaded the Trips tab 3 times—tripping Google's 60 req/min limit."
+      },
+      after: {
+        color: "var(--green)",
+        bars: [
+          { name: "Tab Reformatting", pct: 5, val: "1x / boot" },
+          { name: "Rows Rewritten", pct: 6, val: "1 row" },
+          { name: "Trip Registry Reads", pct: 8, val: "Cached" },
+          { name: "429 Quota Risk", pct: 5, val: "Near 0 + Retry" }
+        ],
+        note: "Now, a normal expense appends a single row, skips reformatting, reads trips from memory, retries once on Google 429/5xx, and never hides a saved expense if button refresh fails."
+      }
+    };
+
+    function renderQuota(mode) {
+      const s = quotaStates[mode];
+      document.getElementById("btnBefore").className = "mode-pill" + (mode === "before" ? " active-bad" : "");
+      document.getElementById("btnAfter").className = "mode-pill" + (mode === "after" ? " active-good" : "");
+      document.getElementById("quotaBars").innerHTML = s.bars.map(b => `
+        <div class="bar-row">
+          <div>${b.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${b.pct}%;background:${s.color}"></div></div>
+          <div style="text-align:right;font-weight:700;color:${s.color}">${b.val}</div>
+        </div>
+      `).join("");
+      document.getElementById("quotaNote").textContent = s.note;
+    }
+    document.getElementById("btnBefore").addEventListener("click", () => renderQuota("before"));
+    document.getElementById("btnAfter").addEventListener("click", () => renderQuota("after"));
+    renderQuota("after");
+  </script>
+</body>
+</html>
