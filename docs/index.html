@@ -549,7 +549,7 @@
             <span class="pill">Ruff + pytest</span>
           </div>
           <p style="margin-top:16px;color:var(--muted);font-size:0.9rem">
-            Every push to <code>main</code> runs Ruff linting and full unit tests across Python 3.10, 3.11, and 3.12, then auto-deploys to Render.
+            Every push to <code>main</code> runs Ruff linting and full unit tests across Python 3.10, 3.11, and 3.12. Render deploys <code>main</code> on push.
           </p>
         </div>
 
@@ -558,7 +558,7 @@
           <ul class="clean-list" style="margin-top:12px">
             <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Free-tier cold starts:</strong> Render sleeps when idle (~15–20s wake-up) unless pinged by an uptime monitor.</span></li>
             <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Sheets as a database:</strong> Great visual UI for 1 user, but Google's rate limits mean multi-user scale should use Postgres.</span></li>
-            <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Single-user allow-list:</strong> Intentionally scoped as a personal ledger rather than multi-tenant SaaS.</span></li>
+            <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Small allow-list:</strong> A comma-separated list of approved Telegram IDs, built for a personal or small-team ledger rather than multi-tenant SaaS.</span></li>
           </ul>
         </div>
       </div>
