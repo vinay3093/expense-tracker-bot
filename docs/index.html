@@ -3,401 +3,605 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Expense Tracker Bot · Code Explorer</title>
+  <title>Expense Tracker Bot — Engineering Presentation</title>
   <style>
     :root {
-      --bg: #f6f7fb;
-      --card: #ffffff;
-      --ink: #111827;
-      --muted: #6b7280;
-      --line: #e5e7eb;
-      --blue: #2563eb;
-      --blue-soft: #eff6ff;
-      --green: #047857;
-      --green-soft: #ecfdf5;
-      --violet: #6d28d9;
-      --violet-soft: #f5f3ff;
-      --amber: #b45309;
-      --amber-soft: #fffbeb;
-      --sky: #0369a1;
-      --sky-soft: #f0f9ff;
+      --bg: #060a14;
+      --bg-2: #0d1426;
+      --card: rgba(15, 23, 42, 0.82);
+      --border: rgba(148, 163, 184, 0.18);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+      --rose: #fb7185;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg); color: var(--ink); line-height: 1.5;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 500px at 12% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(900px 500px at 88% 0%, rgba(167, 139, 250, 0.16), transparent 60%),
+        radial-gradient(700px 420px at 50% 108%, rgba(52, 211, 153, 0.10), transparent 65%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; min-width: 0; }
-    .nodes > *, .two-col > *, .detail, .path, .presenter { min-width: 0; }
-    .node { overflow-wrap: anywhere; }
-    .files a { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
-    pre { max-width: 100%; }
 
-    h1 { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.2; }
-    .sub { color: var(--muted); margin-top: 8px; max-width: 44rem; }
+    /* Progress bar at very top */
+    .progress-track {
+      height: 3px; width: 100%; background: rgba(148, 163, 184, 0.12); flex-shrink: 0;
+    }
+    .progress-fill {
+      height: 100%; width: 16.66%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--emerald));
+      transition: width .35s ease;
+    }
 
-    .label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 28px 0 10px; }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-    .preset {
-      font: inherit; font-size: 0.9rem; cursor: pointer;
-      background: var(--card); color: var(--ink);
-      border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px;
+    /* Deck viewport */
+    .deck {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
     }
-    .preset:hover { border-color: var(--blue); }
-    .preset.on { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .path {
-      margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-      padding: 12px 14px; font-size: 0.92rem;
-    }
-    .path b { color: var(--blue); }
-    .path .why { display: block; color: var(--muted); margin-top: 4px; }
 
-    .nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .node {
-      text-align: left; font: inherit; cursor: pointer; color: var(--ink);
-      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px;
-      transition: opacity .2s, border-color .2s, box-shadow .2s;
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 26px 56px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-width: 1180px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateX(36px);
+      pointer-events: none;
+      transition: opacity .32s ease, transform .32s ease;
+      overflow-y: auto;
     }
-    .node.out { opacity: 0.6; }
-    .unused { display: none; color: var(--muted); font-size: 0.75rem; margin-top: 6px; font-style: italic; }
-    .node.out .unused { display: block; }
-    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .slide.prev {
+      transform: translateX(-36px);
+    }
 
-    .presenter { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-    .presenter button {
-      font: inherit; font-size: 0.88rem; cursor: pointer; color: var(--ink);
-      background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+    /* Typography */
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 18px;
     }
-    .presenter button:hover { border-color: var(--blue); }
-    .presenter .count { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
-    .node.sel { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
-    .node-top { display: flex; align-items: center; gap: 8px; }
-    .num {
-      width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center;
-      background: var(--line); font-size: 0.75rem; font-weight: 700;
-    }
-    .node.in .num { background: var(--blue); color: #fff; }
-    .node-name { font-weight: 650; font-size: 0.95rem; }
-    .node-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
 
-    .tag {
-      display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em;
-      padding: 2px 8px; border-radius: 999px; margin-top: 8px;
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 3.9rem);
+      line-height: 1.08; letter-spacing: -0.035em;
+      background: linear-gradient(130deg, #fff 30%, #bae6fd 70%, #ddd6fe 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      max-width: 16ch;
     }
-    .t-none { background: var(--green-soft); color: var(--green); }
-    .t-ai { background: var(--violet-soft); color: var(--violet); }
-    .t-store { background: var(--amber-soft); color: var(--amber); }
-    .t-bg { background: var(--sky-soft); color: var(--sky); }
+    h2 {
+      font-size: clamp(1.85rem, 3.4vw, 2.65rem);
+      line-height: 1.15; letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .lead {
+      font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+      color: var(--muted); max-width: 44rem; line-height: 1.55; margin-top: 14px;
+    }
+    .sub { color: var(--muted); font-size: 1.02rem; max-width: 46rem; margin-bottom: 28px; }
 
-    .detail {
-      margin-top: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+    /* Shared cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      backdrop-filter: blur(10px);
     }
-    .detail h2 { font-size: 1.35rem; letter-spacing: -0.01em; margin-top: 8px; }
-    .files { margin-top: 10px; display: grid; gap: 6px; }
-    .files a {
-      font-family: var(--mono); font-size: 0.82rem; color: var(--blue); text-decoration: none;
-      background: var(--blue-soft); border-radius: 8px; padding: 6px 10px; width: fit-content;
-    }
-    .files a:hover { text-decoration: underline; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .box { background: #f9fafb; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; }
-    .box h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
-    .box p { font-size: 0.95rem; }
-    pre {
-      margin-top: 16px; background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px 16px;
-      font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; overflow-x: auto; white-space: pre;
-    }
-    .snip-note { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
 
-    .foot { margin-top: 24px; color: var(--muted); font-size: 0.85rem; }
-
-    @media (max-width: 760px) {
-      .nodes { grid-template-columns: 1fr 1fr; }
-      .two-col { grid-template-columns: 1fr; }
+    /* Slide 1: Hero Flow Strip */
+    .hero-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      margin-top: 38px;
     }
-    @media (max-width: 520px) {
-      .nodes { grid-template-columns: 1fr; }
+    .hf-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+    }
+    .hf-lbl { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .hf-main { font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+    .hf-sub { font-size: 0.84rem; color: var(--muted); margin-top: 6px; }
+    .arrow { font-size: 1.6rem; color: var(--muted); font-weight: 300; }
+
+    /* Slide 2: SVG Architecture Diagram */
+    .svg-wrap {
+      background: rgba(9, 14, 28, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      margin-bottom: 20px;
+    }
+    .svg-wrap svg { width: 100%; height: auto; display: block; }
+    .tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .tri-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 15px 16px;
+    }
+    .tri-card b { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .tri-card span { color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+
+    /* Slide 3: AI Pipeline Transformation */
+    .ai-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 18px; }
+    .msg-bubble {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff; border-radius: 16px; border-bottom-right-radius: 4px;
+      padding: 16px 18px; font-size: 1.12rem; font-weight: 600; margin: 14px 0 18px;
+    }
+    .stage-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-radius: 12px;
+      background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.3);
+      margin-top: 10px; font-size: 0.88rem;
+    }
+    .stage-pill code { font-family: var(--mono); color: #e9d5ff; font-weight: 700; }
+    .kv-list { display: grid; gap: 9px; margin-top: 12px; }
+    .kv {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.14);
+      font-family: var(--mono); font-size: 0.86rem;
+    }
+    .kv span:first-child { color: var(--muted); }
+    .kv strong { color: var(--emerald); }
+
+    /* Slide 4: Quota Before vs After */
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .cmp-head {
+      display: inline-block; font-family: var(--mono); font-size: 0.76rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .bad-box { border-color: rgba(251, 113, 133, 0.38); }
+    .good-box { border-color: rgba(52, 211, 153, 0.42); }
+    .bad-pill { background: rgba(251, 113, 133, 0.16); color: var(--rose); }
+    .good-pill { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+    .metric-big { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 14px; }
+    .clean-list { list-style: none; display: grid; gap: 11px; color: #cbd5e1; font-size: 0.95rem; }
+    .clean-list li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+    .clean-list .ic { font-weight: 800; flex-shrink: 0; }
+
+    /* Slide 5: Sunday Digest */
+    .digest-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: center; }
+    .phone {
+      background: #0b1325; border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 22px; overflow: hidden; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+    .tg-top {
+      display: flex; align-items: center; gap: 10px; padding: 13px 16px;
+      background: #132038; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .av {
+      width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      font-weight: 800; color: #06101c;
+    }
+    .tg-msg { padding: 18px; font-family: var(--mono); font-size: 0.86rem; line-height: 1.7; color: #e2e8f0; }
+    .tg-sec { color: var(--cyan); font-weight: 700; margin-bottom: 4px; }
+    .tg-tot { color: var(--emerald); font-weight: 700; margin-top: 4px; }
+    .tg-div { border-top: 1px dashed rgba(148, 163, 184, 0.25); margin: 12px 0; }
+
+    /* Slide 6: Stack & Tradeoffs */
+    .stack-pills { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .pill {
+      font-family: var(--mono); font-size: 0.82rem; font-weight: 600;
+      padding: 7px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border); color: #e2e8f0;
+    }
+
+    /* Bottom presenter bar */
+    .bar {
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px;
+      border-top: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.85);
+      backdrop-filter: blur(12px);
+      gap: 16px;
+    }
+    .brand { font-size: 0.86rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .dots { display: flex; gap: 8px; align-items: center; }
+    .dot-btn {
+      width: 10px; height: 10px; border-radius: 999px; border: none; cursor: pointer;
+      background: rgba(148, 163, 184, 0.3); transition: all .22s;
+    }
+    .dot-btn.active { width: 28px; background: var(--cyan); }
+    .nav-btns { display: flex; align-items: center; gap: 8px; }
+    .nav-btn {
+      font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+      color: var(--ink); background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 14px; transition: border-color .2s;
+    }
+    .nav-btn:hover { border-color: var(--cyan); }
+    .nav-btn.primary {
+      border: none; color: #05101c;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+    }
+    .counter { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); min-width: 48px; text-align: center; }
+
+    @media (max-width: 900px) {
+      .slide { padding: 24px 20px 20px; justify-content: flex-start; }
+      .hero-flow, .ai-grid, .cmp-grid, .digest-grid, .tri { grid-template-columns: 1fr; }
+      .arrow { display: none; }
+      .brand { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress-fill, .dot-btn { transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <h1>How an expense gets logged</h1>
-    <p class="sub">Pick a flow. The steps it passes through light up. Click any step to read the real code, with a link to the exact lines on GitHub.</p>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
 
-    <div class="label">Pick a flow</div>
-    <div class="presets" id="presets"></div>
-    <div class="path" id="pathLine"></div>
-    <div class="presenter">
-      <button type="button" id="prevFlow">← Previous flow</button>
-      <button type="button" id="nextFlow">Next flow →</button>
-      <span class="count" id="flowCount"></span>
-    </div>
+  <main class="deck" id="deck">
+    <!-- SLIDE 1: TITLE -->
+    <section class="slide active" data-title="Overview">
+      <div class="kicker"><span class="dot"></span> Live Production System · $0 / month</div>
+      <h1>Text an expense.<br/>Get a structured ledger.</h1>
+      <p class="lead">
+        A Telegram bot that turns plain-English spending messages into clean Google Sheets rows,
+        handles currency conversion automatically, and sends a Sunday 6 PM spending summary.
+      </p>
 
-    <div class="label">Steps</div>
-    <div class="nodes" id="nodes"></div>
+      <div class="hero-flow">
+        <div class="hf-box" style="border-color:rgba(56,189,248,0.35)">
+          <div class="hf-lbl" style="color:var(--cyan)">1 · Telegram</div>
+          <div class="hf-main">“1500 INR groceries yesterday at Costco”</div>
+          <div class="hf-sub">No forms, no spreadsheets to open</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="hf-box" style="border-color:rgba(167,139,250,0.35)">
+          <div class="hf-lbl" style="color:var(--violet)">2 · Groq 120B + FX</div>
+          <div class="hf-main">Groceries · Costco · $17.85</div>
+          <div class="hf-sub">2-stage Pydantic extraction + live rate</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="hf-box" style="border-color:rgba(52,211,153,0.35)">
+          <div class="hf-lbl" style="color:var(--emerald)">3 · Sheets + Digest</div>
+          <div class="hf-main">Row #161 + Sunday 6 PM recap</div>
+          <div class="hf-sub">1-row append · weekly &amp; monthly totals</div>
+        </div>
+      </div>
+    </section>
 
-    <section class="detail" id="detail"></section>
+    <!-- SLIDE 2: ARCHITECTURE DIAGRAM -->
+    <section class="slide" data-title="Architecture">
+      <div class="kicker">End-to-End Architecture</div>
+      <h2>How one message flows through the system</h2>
+      <p class="sub">Every component is decoupled behind Python protocols so the LLM or storage layer can be swapped without rewriting the pipeline.</p>
 
-    <p class="foot">Code is from the <code>main</code> branch. Snippets are shortened; the links open the full code.</p>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1060 280" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-end architecture diagram">
+          <defs>
+            <marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#34d399"/>
+            </marker>
+          </defs>
+
+          <!-- Top main flow boxes -->
+          <g>
+            <rect x="16" y="34" width="166" height="92" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="99" y="64" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">PTB v21</text>
+            <text x="99" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Telegram Bot</text>
+            <text x="99" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Long-polling</text>
+          </g>
+
+          <line x1="184" y1="80" x2="218" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+
+          <g>
+            <rect x="224" y="34" width="166" height="92" rx="14" fill="#101b33" stroke="#34d399" stroke-width="1.6"/>
+            <text x="307" y="64" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ZERO-LLM</text>
+            <text x="307" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Auth &amp; Router</text>
+            <text x="307" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Allow-list gate</text>
+          </g>
+
+          <line x1="392" y1="80" x2="426" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+
+          <g>
+            <rect x="432" y="34" width="188" height="92" rx="14" fill="#151233" stroke="#a78bfa" stroke-width="1.6"/>
+            <text x="526" y="64" text-anchor="middle" fill="#a78bfa" font-family="monospace" font-size="11" font-weight="700">GROQ · 120B</text>
+            <text x="526" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">2-Stage Extractor</text>
+            <text x="526" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Intent + Pydantic v2</text>
+          </g>
+
+          <line x1="622" y1="80" x2="656" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+
+          <g>
+            <rect x="662" y="34" width="160" height="92" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="742" y="64" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">CACHED FX</text>
+            <text x="742" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">FX Converter</text>
+            <text x="742" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Original + USD</text>
+          </g>
+
+          <line x1="824" y1="80" x2="858" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+
+          <g>
+            <rect x="864" y="34" width="180" height="92" rx="14" fill="#1a1710" stroke="#fbbf24" stroke-width="1.6"/>
+            <text x="954" y="64" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="11" font-weight="700">GSPREAD API</text>
+            <text x="954" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Google Sheets</text>
+            <text x="954" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">1-row append + #N</text>
+          </g>
+
+          <!-- Bottom Sunday Digest loop -->
+          <path d="M 954 128 L 954 214 L 656 214" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
+          <g>
+            <rect x="372" y="176" width="278" height="74" rx="14" fill="#0d211d" stroke="#34d399" stroke-width="1.6"/>
+            <text x="511" y="203" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ASYNCIO.TO_THREAD · SUN 6 PM</text>
+            <text x="511" y="226" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Weekly Summary Task</text>
+            <text x="511" y="242" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">Reads ledger off the event loop</text>
+          </g>
+          <path d="M 370 214 L 99 214 L 99 132" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
+        </svg>
+      </div>
+
+      <div class="tri">
+        <div class="tri-card">
+          <b style="color:var(--emerald)">Security first</b>
+          <span>Unauthorized Telegram IDs are rejected before any LLM or Sheets call runs.</span>
+        </div>
+        <div class="tri-card">
+          <b style="color:var(--violet)">Schema-enforced AI</b>
+          <span>LLM output is validated with Pydantic v2, with JSON repair and retries on 429/5xx.</span>
+        </div>
+        <div class="tri-card">
+          <b style="color:var(--amber)">Swappable storage</b>
+          <span>Business logic talks to a <code>LedgerBackend</code> protocol—Sheets today, Postgres-ready later.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: 2-STAGE AI PIPELINE -->
+    <section class="slide" data-title="AI Pipeline">
+      <div class="kicker" style="color:var(--violet);border-color:rgba(167,139,250,0.35);background:rgba(167,139,250,0.12)">AI Extraction · Groq openai/gpt-oss-120b</div>
+      <h2>Turning messy text into a validated row</h2>
+      <p class="sub">Splitting intent classification from structured extraction keeps prompts small, accurate, and easy to test.</p>
+
+      <div class="ai-grid">
+        <div class="card">
+          <div class="hf-lbl" style="color:var(--cyan)">Incoming Message</div>
+          <div class="msg-bubble">“1500 INR groceries yesterday at Costco”</div>
+          <div class="stage-pill">
+            <span><strong>Stage 1</strong> · Intent Classifier</span>
+            <code>log_expense</code>
+          </div>
+          <div class="stage-pill">
+            <span><strong>Stage 2</strong> · Pydantic Schema</span>
+            <code>ExpenseEntry</code>
+          </div>
+          <div class="stage-pill" style="background:rgba(56,189,248,0.1);border-color:rgba(56,189,248,0.3)">
+            <span><strong>Post-step</strong> · FX Lookup</span>
+            <code style="color:var(--cyan)">1500 × 0.0119</code>
+          </div>
+        </div>
+
+        <div class="arrow" style="align-self:center">→</div>
+
+        <div class="card" style="border-color:rgba(52,211,153,0.32)">
+          <div class="hf-lbl" style="color:var(--emerald)">Validated Row Written to Sheets</div>
+          <div class="kv-list">
+            <div class="kv"><span>expense_no</span><strong>#161 (permanent)</strong></div>
+            <div class="kv"><span>date (Chicago TZ)</span><strong>2026-12-18</strong></div>
+            <div class="kv"><span>category</span><strong>Groceries</strong></div>
+            <div class="kv"><span>vendor</span><strong>Costco</strong></div>
+            <div class="kv"><span>original</span><strong>1500 INR</strong></div>
+            <div class="kv"><span>fx_rate</span><strong>0.0119</strong></div>
+            <div class="kv"><span>amount_usd</span><strong>$17.85</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: QUOTA ENGINEERING -->
+    <section class="slide" data-title="Quota Fix">
+      <div class="kicker" style="color:var(--amber);border-color:rgba(251,191,36,0.35);background:rgba(251,191,36,0.12)">Production Engineering</div>
+      <h2>Fixing the “2 quick expenses” quota bug</h2>
+      <p class="sub">Logging two expenses back-to-back originally tripped Google Sheets' ~60 req/min limit and returned <code>SheetsAPIError</code>.</p>
+
+      <div class="cmp-grid">
+        <div class="card bad-box">
+          <span class="cmp-head bad-pill">Before Optimization</span>
+          <div class="metric-big" style="color:var(--rose)">Full-tab rewrite per msg</div>
+          <ul class="clean-list">
+            <li><span class="ic" style="color:var(--rose)">✕</span><span>Re-verified and reformatted the entire tab on every single expense.</span></li>
+            <li><span class="ic" style="color:var(--rose)">✕</span><span>Rewrote all 160+ rows every time just to keep the sheet sorted by date.</span></li>
+            <li><span class="ic" style="color:var(--rose)">✕</span><span>No retry on transient Google <code>429</code> or <code>5xx</code> errors.</span></li>
+          </ul>
+        </div>
+
+        <div class="card good-box">
+          <span class="cmp-head good-pill">After Optimization (Live)</span>
+          <div class="metric-big" style="color:var(--emerald)">1-row append per msg</div>
+          <ul class="clean-list">
+            <li><span class="ic" style="color:var(--emerald)">✓</span><span><strong>Format-once init:</strong> headers &amp; formatting are verified once per boot.</span></li>
+            <li><span class="ic" style="color:var(--emerald)">✓</span><span><strong>Fast-path append:</strong> current-date rows append 1 row; full rewrite only runs for backdated rows.</span></li>
+            <li><span class="ic" style="color:var(--emerald)">✓</span><span><strong>Built-in retry:</strong> 1 automatic retry after 2s on Google <code>429/5xx</code>.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: SUNDAY 6 PM SUMMARY -->
+    <section class="slide" data-title="Sunday Summary">
+      <div class="kicker" style="color:var(--emerald);border-color:rgba(52,211,153,0.35);background:rgba(52,211,153,0.12)">Background Automation</div>
+      <h2>Automated Sunday 6 PM spending summary</h2>
+      <p class="sub">No need to open a spreadsheet. Every Sunday evening, the bot sends a clean breakdown right in Telegram.</p>
+
+      <div class="digest-grid">
+        <div class="phone">
+          <div class="tg-top">
+            <div class="av">E</div>
+            <div>
+              <div style="font-weight:700;font-size:0.92rem">Expense Tracker Bot</div>
+              <div style="font-size:0.74rem;color:var(--emerald)">Sunday · 6:00 PM America/Chicago</div>
+            </div>
+          </div>
+          <div class="tg-msg">
+            <div class="tg-sec">Week of Dec 14 – Dec 20</div>
+            <div>Groceries ············· $118.40</div>
+            <div>Food ·················· $76.50</div>
+            <div>Car ··················· $35.00</div>
+            <div class="tg-tot">Week total: $229.90</div>
+            <div class="tg-div"></div>
+            <div class="tg-sec">December so far (Dec 1 – Dec 20)</div>
+            <div>Groceries ············· $312.80</div>
+            <div>Food ·················· $194.20</div>
+            <div>Car ··················· $92.00</div>
+            <div class="tg-tot">Month total: $599.00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <ul class="clean-list">
+            <li><span class="ic" style="color:var(--cyan)">1.</span><span><strong>Non-blocking I/O:</strong> Sheets reads run inside <code>asyncio.to_thread</code> so chat messages are never delayed.</span></li>
+            <li><span class="ic" style="color:var(--cyan)">2.</span><span><strong>Smart month boundaries:</strong> First Sunday sends 1 block; later Sundays send Week + Month-to-Date, clipped cleanly at the 1st.</span></li>
+            <li><span class="ic" style="color:var(--cyan)">3.</span><span><strong>Timezone-aware &amp; idempotent:</strong> Rejects naive datetimes and tracks <code>sent_on</code> so it sends once per Sunday.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: STACK & HONEST TRADEOFFS -->
+    <section class="slide" data-title="Stack & Limits">
+      <div class="kicker">Stack · CI/CD · Tradeoffs</div>
+      <h2>Production stack &amp; honest limits</h2>
+      <p class="sub">Built to run at $0/month for personal use—with clear boundaries on what would change at team scale.</p>
+
+      <div class="cmp-grid">
+        <div class="card">
+          <div class="hf-lbl" style="color:var(--cyan)">Live Stack ($0 / month)</div>
+          <div class="stack-pills">
+            <span class="pill">Python 3.11</span>
+            <span class="pill">python-telegram-bot v21</span>
+            <span class="pill">Groq openai/gpt-oss-120b</span>
+            <span class="pill">Pydantic v2</span>
+            <span class="pill">gspread · Google Sheets</span>
+            <span class="pill">Render Free + /health</span>
+            <span class="pill">GitHub Actions (3.10–3.12)</span>
+            <span class="pill">Ruff + pytest</span>
+          </div>
+          <p style="margin-top:16px;color:var(--muted);font-size:0.9rem">
+            Every push to <code>main</code> runs Ruff linting and full unit tests across Python 3.10, 3.11, and 3.12, then auto-deploys to Render.
+          </p>
+        </div>
+
+        <div class="card" style="border-color:rgba(251,191,36,0.35)">
+          <div class="hf-lbl" style="color:var(--amber)">Honest Tradeoffs</div>
+          <ul class="clean-list" style="margin-top:12px">
+            <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Free-tier cold starts:</strong> Render sleeps when idle (~15–20s wake-up) unless pinged by an uptime monitor.</span></li>
+            <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Sheets as a database:</strong> Great visual UI for 1 user, but Google's rate limits mean multi-user scale should use Postgres.</span></li>
+            <li><span class="ic" style="color:var(--amber)">•</span><span><strong>Single-user allow-list:</strong> Intentionally scoped as a personal ledger rather than multi-tenant SaaS.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <footer class="bar">
+    <div class="brand"><span class="dot"></span> Expense Tracker Bot</div>
+    <div class="dots" id="dots" aria-label="Slide navigation"></div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prevBtn" type="button">← Prev</button>
+      <span class="counter" id="counter">1 / 6</span>
+      <button class="nav-btn primary" id="nextBtn" type="button">Next →</button>
+      <button class="nav-btn" id="fsBtn" type="button" title="Fullscreen (F)">Fullscreen</button>
+    </div>
+  </footer>
+
   <script>
-    const REPO = "https://github.com/vinay3093/expense-tracker-bot/blob/main/src/expense_tracker/";
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const dotsEl = document.getElementById("dots");
+    const counterEl = document.getElementById("counter");
+    const progressEl = document.getElementById("progressFill");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    let idx = 0;
 
-    const NODES = {
-      auth: {
-        name: "Allow-list gate", sub: "Only approved Telegram users get through", tag: ["No AI", "t-none"],
-        files: [["telegram_app/auth.py", 89, 114]],
-        what: "Checks the Telegram user ID against TELEGRAM_ALLOWED_USERS. Anyone else is refused before any LLM or Sheets call runs.",
-        why: "The cheapest check runs first, so unknown users cost nothing.",
-        code:
-"def check(self, user_id: int | None) -> AuthDecision:\n" +
-"    \"\"\"Decide whether ``user_id`` may use the bot.\"\"\"\n" +
-"    if user_id is None:\n" +
-"        return AuthDecision.deny_no_user()\n" +
-"    if user_id in self._allowed:\n" +
-"        return AuthDecision.ok(user_id)\n" +
-"    return AuthDecision.deny_not_in_allowlist(user_id)",
-        snippetNote: "From Authorizer.check"
-      },
-      router: {
-        name: "Message router", sub: "Sends the message to the expense pipeline", tag: ["No AI", "t-none"],
-        files: [["telegram_app/bot.py", 165, 216]],
-        what: "Checks the allow-list first, then hands a free-text expense to the LLM pipeline. Other rules in this file run before that, but they are not part of this flow.",
-        why: "Plain code decides where a message goes. The AI only sees text that needs understanding.",
-        code:
-"def process(self, *, user_id: int | None, text: str) -> ProcessedMessage:\n" +
-"    decision = self._auth.check(user_id)            # 1. allow-list\n" +
-"    ...\n" +
-"    # other rules in process() run here (not shown)\n" +
-"    ...\n" +
-"    turn = self._pipeline.chat(cleaned)             # 2. expense goes to the LLM",
-        snippetNote: "Condensed from MessageProcessor.process"
-      },
-      llm: {
-        name: "LLM pipeline (Groq)", sub: "Two stages, validated output", tag: ["AI", "t-ai"],
-        files: [["pipeline/chat.py", 134, 140], ["extractor/schemas.py", 96, 107], ["config.py", 60, 60]],
-        what: "Stage 1 classifies the message. Stage 2 fills a Pydantic model (ExpenseEntry) with the date, amount, category, and vendor. The model is openai/gpt-oss-120b.",
-        why: "Model output is never trusted as-is. It must pass a schema, and broken JSON is repaired and retried.",
-        code:
-"def chat(self, user_text: str) -> ChatTurn:\n" +
-"    result = self._orch.extract(user_text, persist=False)\n" +
-"    ...\n\n" +
-"class ExpenseEntry(BaseModel):\n" +
-"    # date is concrete, resolved from \"yesterday\" against TODAY\n" +
-"    # amount is a positive float; the sign is implicit\n" +
-"    # category is the display name; the registry resolves aliases",
-        snippetNote: "pipeline/chat.py and extractor/schemas.py"
-      },
-      fx: {
-        name: "Currency conversion", sub: "Original amount and USD both kept", tag: ["No AI", "t-none"],
-        files: [["ledger/sheets/currency.py", 145, 166]],
-        what: "Converts the amount to USD using a cached rate. Amounts already in USD come back unchanged. The original currency and rate are stored in the same row.",
-        why: "Keeping the original amount makes the USD figure checkable.",
-        code:
-"def convert(self, amount: float, from_currency: str, *,\n" +
-"            to_currency: str | None = None, on_date: date | None = None):\n" +
-"    if amount < 0:\n" +
-"        raise CurrencyError(f\"amount must be non-negative, got {amount}\")\n" +
-"    from_ccy = from_currency.upper().strip()\n" +
-"    to_ccy = (to_currency or self._primary).upper().strip()\n" +
-"    ...\n" +
-"    if from_ccy == to_ccy:\n" +
-"        return ConversionResult(amount=amount, rate=1.0, ...)   # no lookup",
-        snippetNote: "From CurrencyConverter.convert"
-      },
-      sheets: {
-        name: "Sheets write", sub: "One row per expense, with a permanent number", tag: ["Storage", "t-store"],
-        files: [["ledger/sheets/identity.py", 49, 72], ["ledger/sheets/gspread_backend.py", 117, 135]],
-        what: "A normal expense is appended as one row with the next permanent number. The whole tab is rewritten only when a row is backdated. If Google returns 429 or 5xx, the call is retried once after 2 seconds.",
-        why: "Google Sheets allows about 60 requests a minute. Rewriting the whole tab for each expense caused the quota errors that were fixed.",
-        code:
-"def sync_append(backend, sheet_format, new_rows):\n" +
-"    records = _ensure(backend, sheet_format)\n" +
-"    placed, fresh = _numbered(records, new_rows)\n" +
-"    if _fits_at_end(records, fresh):\n" +
-"        start = (records[-1].sheet_row + 1) if records else 2\n" +
-"        _put_rows(backend, sheet_format, start, sorted(fresh, key=_sort_key))\n" +
-"        ...\n" +
-"    # backdated row: full rewrite\n" +
-"    _write(backend, sheet_format, sorted(records, key=_sort_key))\n\n" +
-"def _call_sheets(gspread_mod, operation):\n" +
-"    try:\n" +
-"        return operation()\n" +
-"    except gspread_mod.exceptions.APIError as exc:\n" +
-"        if not _retryable(exc):\n" +
-"            raise\n" +
-"        time.sleep(2)\n" +
-"        return operation()",
-        snippetNote: "identity.sync_append and gspread_backend._call_sheets"
-      },
-      digest: {
-        name: "Sunday summary", sub: "Weekly and month-to-date totals to Telegram", tag: ["Background", "t-bg"],
-        files: [["pipeline/weekly.py", 38, 50], ["telegram_app/factory.py", 319, 350]],
-        what: "A background loop checks the clock. After 6 PM on Sunday it reads the ledger and sends the week's category totals, plus month-to-date, once per Sunday.",
-        why: "The Sheets read runs in a worker thread, so the bot keeps answering messages while the summary is built.",
-        code:
-"def digest_is_due(now: datetime, sent_on: date | None) -> date | None:\n" +
-"    if now.tzinfo is None:\n" +
-"        raise ValueError(\"digest clock must carry a timezone\")\n" +
-"    if now.weekday() != 6 or now.hour < _SEND_HOUR:\n" +
-"        return None\n" +
-"    if sent_on == now.date():\n" +
-"        return None\n" +
-"    return now.date()\n\n" +
-"answer = await asyncio.to_thread(retriever.answer, RetrievalQuery(...))",
-        snippetNote: "pipeline/weekly.py and telegram_app/factory.py"
-      }
-    };
-
-    const ORDER = ["auth", "router", "llm", "fx", "sheets", "digest"];
-
-    const ROUTES = {
-      coffee: {
-        label: "spent $6.50 on coffee",
-        steps: ["auth", "router", "llm", "fx", "sheets"],
-        why: "Free text goes to Groq. The amount is already in USD, so the converter returns it unchanged, and one row is written."
-      },
-      inr: {
-        label: "1500 INR groceries yesterday at Costco",
-        steps: ["auth", "router", "llm", "fx", "sheets"],
-        why: "Same path, but the converter turns 1500 INR into USD and keeps the original amount and rate in the row."
-      },
-      summary: {
-        label: "Sunday 6 PM summary",
-        steps: ["digest", "sheets"],
-        why: "No message is needed. A timer reads the ledger on Sunday evening and sends the summary to Telegram."
-      }
-    };
-
-    let currentRoute = "inr";
-    let selected = "sheets";
-
-    const presetsEl = document.getElementById("presets");
-    const pathEl = document.getElementById("pathLine");
-    const nodesEl = document.getElementById("nodes");
-    const detailEl = document.getElementById("detail");
-
-    Object.keys(ROUTES).forEach(function (key) {
+    slides.forEach(function (s, i) {
       const b = document.createElement("button");
-      b.className = "preset";
       b.type = "button";
-      b.textContent = ROUTES[key].label;
-      b.dataset.route = key;
-      b.addEventListener("click", function () { setRoute(key); });
-      presetsEl.appendChild(b);
+      b.className = "dot-btn";
+      b.title = (i + 1) + ". " + s.dataset.title;
+      b.setAttribute("aria-label", "Go to slide " + (i + 1));
+      b.addEventListener("click", function () { go(i); });
+      dotsEl.appendChild(b);
     });
 
-    ORDER.forEach(function (key, i) {
-      const n = NODES[key];
-      const b = document.createElement("button");
-      b.className = "node";
-      b.type = "button";
-      b.dataset.node = key;
-      b.innerHTML =
-        '<div class="node-top"><span class="num">' + (i + 1) + '</span><span class="node-name"></span></div>' +
-        '<div class="node-sub"></div>' +
-        '<span class="tag ' + n.tag[1] + '"></span>' +
-        '<div class="unused">not used in this flow</div>';
-      b.querySelector(".node-name").textContent = n.name;
-      b.querySelector(".node-sub").textContent = n.sub;
-      b.querySelector(".tag").textContent = n.tag[0];
-      b.addEventListener("click", function () { selected = key; render(); });
-      nodesEl.appendChild(b);
+    const dots = Array.from(dotsEl.querySelectorAll(".dot-btn"));
+
+    function go(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach(function (s, i) {
+        s.classList.toggle("active", i === idx);
+        s.classList.toggle("prev", i < idx);
+      });
+      dots.forEach(function (d, i) {
+        d.classList.toggle("active", i === idx);
+      });
+      counterEl.textContent = (idx + 1) + " / " + slides.length;
+      progressEl.style.width = (((idx + 1) / slides.length) * 100) + "%";
+      prevBtn.disabled = idx === 0;
+      prevBtn.style.opacity = idx === 0 ? "0.4" : "1";
+      nextBtn.textContent = idx === slides.length - 1 ? "Restart ↺" : "Next →";
+    }
+
+    prevBtn.addEventListener("click", function () { go(idx - 1); });
+    nextBtn.addEventListener("click", function () {
+      go(idx === slides.length - 1 ? 0 : idx + 1);
+    });
+    fsBtn.addEventListener("click", function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      } else {
+        document.exitFullscreen().catch(function () {});
+      }
     });
 
-    const FLOW_KEYS = Object.keys(ROUTES);
-
-    function setRoute(key) {
-      currentRoute = key;
-      const steps = ROUTES[key].steps;
-      selected = steps[steps.length - 1];
-      render();
-    }
-
-    function stepFlow(delta) {
-      const i = FLOW_KEYS.indexOf(currentRoute);
-      const next = FLOW_KEYS[(i + delta + FLOW_KEYS.length) % FLOW_KEYS.length];
-      setRoute(next);
-    }
-
-    document.getElementById("prevFlow").addEventListener("click", function () { stepFlow(-1); });
-    document.getElementById("nextFlow").addEventListener("click", function () { stepFlow(1); });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight") stepFlow(1);
-      if (e.key === "ArrowLeft") stepFlow(-1);
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault();
+        go(idx === slides.length - 1 ? 0 : idx + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        go(idx - 1);
+      } else if (e.key === "f" || e.key === "F") {
+        fsBtn.click();
+      }
     });
 
-    function render() {
-      const route = ROUTES[currentRoute];
-      document.querySelectorAll(".preset").forEach(function (p) {
-        p.classList.toggle("on", p.dataset.route === currentRoute);
-      });
-
-      const names = route.steps.map(function (k) { return NODES[k].name; });
-      pathEl.innerHTML = "<b>Path:</b> " + names.join("  →  ") + '<span class="why"></span>';
-      pathEl.querySelector(".why").textContent = route.why;
-
-      document.querySelectorAll(".node").forEach(function (el) {
-        const key = el.dataset.node;
-        const inFlow = route.steps.indexOf(key) !== -1;
-        el.classList.toggle("in", inFlow);
-        el.classList.toggle("out", !inFlow);
-        el.classList.toggle("sel", key === selected);
-      });
-      document.getElementById("flowCount").textContent =
-        "Flow " + (FLOW_KEYS.indexOf(currentRoute) + 1) + " of " + FLOW_KEYS.length + " · use ← → keys";
-
-      const n = NODES[selected];
-      detailEl.innerHTML = "";
-
-      const tag = document.createElement("span");
-      tag.className = "tag " + n.tag[1];
-      tag.textContent = n.tag[0];
-      const h = document.createElement("h2");
-      h.textContent = n.name;
-      detailEl.appendChild(tag);
-      detailEl.appendChild(h);
-
-      const files = document.createElement("div");
-      files.className = "files";
-      n.files.forEach(function (f) {
-        const path = f[0];
-        const start = f[1];
-        const end = f[2];
-        const range = end && end !== start ? start + "-L" + end : String(start);
-        const a = document.createElement("a");
-        a.href = REPO + path + "#L" + range;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = "src/expense_tracker/" + path + "  ·  lines " + start + (end && end !== start ? "–" + end : "");
-        files.appendChild(a);
-      });
-      detailEl.appendChild(files);
-
-      const grid = document.createElement("div");
-      grid.className = "two-col";
-      grid.innerHTML =
-        '<div class="box"><h3>What it does</h3><p></p></div>' +
-        '<div class="box"><h3>Why it is built this way</h3><p></p></div>';
-      const ps = grid.querySelectorAll("p");
-      ps[0].textContent = n.what;
-      ps[1].textContent = n.why;
-      detailEl.appendChild(grid);
-
-      const pre = document.createElement("pre");
-      pre.textContent = n.code;
-      detailEl.appendChild(pre);
-
-      const note = document.createElement("div");
-      note.className = "snip-note";
-      note.textContent = n.snippetNote + ". Shortened for display; open the link for the full code.";
-      detailEl.appendChild(note);
-    }
-
-    setRoute(currentRoute);
+    const initial = parseInt(location.hash.replace("#", ""), 10);
+    go(initial >= 1 && initial <= slides.length ? initial - 1 : 0);
   </script>
 </body>
 </html>
