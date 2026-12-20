@@ -137,8 +137,8 @@
       background: rgba(9, 14, 28, 0.9);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 18px 16px;
-      margin-bottom: 20px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
     }
     .svg-wrap svg { width: 100%; height: auto; display: block; }
     .tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -217,6 +217,29 @@
       background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border); color: #e2e8f0;
     }
 
+    /* Entry choreography: each slide's content rises in, one part after another */
+    .slide > * { opacity: 0; transform: translateY(14px); }
+    .slide.active > * { animation: riseIn .65s cubic-bezier(.2, .7, .2, 1) forwards; }
+    .slide.active > *:nth-child(1) { animation-delay: .05s; }
+    .slide.active > *:nth-child(2) { animation-delay: .16s; }
+    .slide.active > *:nth-child(3) { animation-delay: .28s; }
+    .slide.active > *:nth-child(n+4) { animation-delay: .40s; }
+    @keyframes riseIn { to { opacity: 1; transform: none; } }
+
+    /* Gentle shimmer on the title gradient and hero cards */
+    .hf-box { position: relative; overflow: hidden; }
+    .hf-box::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.06) 50%, transparent 65%);
+      transform: translateX(-100%);
+    }
+    .slide.active .hf-box::after { animation: sweep 2.8s ease-in-out .9s 1; }
+    @keyframes sweep { to { transform: translateX(100%); } }
+
+    /* Typing caret for the AI message */
+    .caret::after { content: "▍"; margin-left: 2px; color: #bae6fd; animation: blink 1s steps(2, start) infinite; }
+    @keyframes blink { to { visibility: hidden; } }
+
     /* Bottom presenter bar */
     .bar {
       flex-shrink: 0;
@@ -255,6 +278,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .slide, .progress-fill, .dot-btn { transition: none !important; }
+      .slide > *, .slide.active > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+      .hf-box::after, .caret::after { animation: none !important; display: none; }
     }
   </style>
 </head>
@@ -362,6 +387,19 @@
             <text x="511" y="242" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">Reads ledger off the event loop</text>
           </g>
           <path d="M 370 214 L 99 214 L 99 132" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
+
+          <!-- Data packets moving through the pipeline -->
+          <circle r="6" fill="#38bdf8" opacity="0.95">
+            <animateMotion dur="4.8s" repeatCount="indefinite" path="M 184 80 L 218 80 L 426 80 L 656 80 L 858 80" />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="4.8s" repeatCount="indefinite"/>
+          </circle>
+          <circle r="6" fill="#38bdf8" opacity="0.95">
+            <animateMotion dur="4.8s" begin="-2.4s" repeatCount="indefinite" path="M 184 80 L 218 80 L 426 80 L 656 80 L 858 80" />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="4.8s" begin="-2.4s" repeatCount="indefinite"/>
+          </circle>
+          <circle r="5" fill="#34d399">
+            <animateMotion dur="6s" repeatCount="indefinite" path="M 954 128 L 954 214 L 656 214 L 370 214 L 99 214 L 99 132" />
+          </circle>
         </svg>
       </div>
 
@@ -390,7 +428,7 @@
       <div class="ai-grid">
         <div class="card">
           <div class="hf-lbl" style="color:var(--cyan)">Incoming Message</div>
-          <div class="msg-bubble">“1500 INR groceries yesterday at Costco”</div>
+          <div class="msg-bubble caret" id="typeMsg" data-text="“1500 INR groceries yesterday at Costco”">“1500 INR groceries yesterday at Costco”</div>
           <div class="stage-pill">
             <span><strong>Stage 1</strong> · Intent Classifier</span>
             <code>log_expense</code>
@@ -574,6 +612,24 @@
       prevBtn.disabled = idx === 0;
       prevBtn.style.opacity = idx === 0 ? "0.4" : "1";
       nextBtn.textContent = idx === slides.length - 1 ? "Restart ↺" : "Next →";
+      if (idx === 2) typeOut(document.getElementById("typeMsg"));
+    }
+
+    // Types the example message out letter by letter when slide 3 opens.
+    let typeTimer = null;
+    function typeOut(el) {
+      if (!el) return;
+      clearTimeout(typeTimer);
+      const full = el.dataset.text;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) { el.textContent = full; return; }
+      let i = 0;
+      el.textContent = "";
+      (function step() {
+        i += 1;
+        el.textContent = full.slice(0, i);
+        if (i < full.length) typeTimer = setTimeout(step, 30);
+      })();
     }
 
     prevBtn.addEventListener("click", function () { go(idx - 1); });
