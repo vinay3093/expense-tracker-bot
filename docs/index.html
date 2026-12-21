@@ -55,14 +55,14 @@
     .slide {
       position: absolute;
       inset: 0;
-      padding: 26px 56px 20px;
+      padding: 22px 56px 18px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: safe center;
       max-width: 1180px;
       margin: 0 auto;
       opacity: 0;
-      transform: translateX(36px);
+      transform: translateX(32px);
       pointer-events: none;
       transition: opacity .32s ease, transform .32s ease;
       overflow-y: auto;
@@ -104,7 +104,7 @@
       font-size: clamp(1.05rem, 1.5vw, 1.25rem);
       color: var(--muted); max-width: 44rem; line-height: 1.55; margin-top: 14px;
     }
-    .sub { color: var(--muted); font-size: 1.02rem; max-width: 46rem; margin-bottom: 28px; }
+    .sub { color: var(--muted); font-size: 1.02rem; max-width: 46rem; margin-bottom: 20px; }
 
     /* Shared cards */
     .card {
@@ -217,14 +217,13 @@
       background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border); color: #e2e8f0;
     }
 
-    /* Entry choreography: each slide's content rises in, one part after another */
-    .slide > * { opacity: 0; transform: translateY(14px); }
-    .slide.active > * { animation: riseIn .65s cubic-bezier(.2, .7, .2, 1) forwards; }
-    .slide.active > *:nth-child(1) { animation-delay: .05s; }
-    .slide.active > *:nth-child(2) { animation-delay: .16s; }
-    .slide.active > *:nth-child(3) { animation-delay: .28s; }
-    .slide.active > *:nth-child(n+4) { animation-delay: .40s; }
-    @keyframes riseIn { to { opacity: 1; transform: none; } }
+    /* Entry choreography: visible by default so content can never get stuck invisible */
+    .slide.active > * { animation: riseIn .45s cubic-bezier(.2, .7, .2, 1) both; }
+    .slide.active > *:nth-child(1) { animation-delay: .02s; }
+    .slide.active > *:nth-child(2) { animation-delay: .09s; }
+    .slide.active > *:nth-child(3) { animation-delay: .16s; }
+    .slide.active > *:nth-child(n+4) { animation-delay: .22s; }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     /* Gentle shimmer on the title gradient and hero cards */
     .hf-box { position: relative; overflow: hidden; }
@@ -250,7 +249,13 @@
       backdrop-filter: blur(12px);
       gap: 16px;
     }
-    .brand { font-size: 0.86rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .brand { font-size: 0.86rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+    .repo-link {
+      font-family: var(--mono); font-size: 0.74rem; color: var(--cyan); text-decoration: none;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .repo-link:hover { background: rgba(56, 189, 248, 0.18); }
     .dots { display: flex; gap: 8px; align-items: center; }
     .dot-btn {
       width: 10px; height: 10px; border-radius: 999px; border: none; cursor: pointer;
@@ -324,7 +329,7 @@
       <p class="sub">Every component is decoupled behind Python protocols so the LLM or storage layer can be swapped without rewriting the pipeline.</p>
 
       <div class="svg-wrap">
-        <svg viewBox="0 0 1060 280" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-end architecture diagram">
+        <svg viewBox="0 0 1060 250" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-end architecture diagram">
           <defs>
             <marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0 1 L9 5 L0 9 Z" fill="#38bdf8"/>
@@ -334,72 +339,68 @@
             </marker>
           </defs>
 
-          <!-- Top main flow boxes -->
-          <g>
-            <rect x="16" y="34" width="166" height="92" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
-            <text x="99" y="64" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">PTB v21</text>
-            <text x="99" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Telegram Bot</text>
-            <text x="99" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Long-polling</text>
-          </g>
+          <!-- Connector lines (painted behind boxes) -->
+          <line x1="184" y1="68" x2="218" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+          <line x1="392" y1="68" x2="426" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+          <line x1="622" y1="68" x2="656" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+          <line x1="824" y1="68" x2="858" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
+          <path d="M 954 114 L 954 196 L 656 196" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
+          <path d="M 370 196 L 99 196 L 99 120" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
 
-          <line x1="184" y1="80" x2="218" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
-
-          <g>
-            <rect x="224" y="34" width="166" height="92" rx="14" fill="#101b33" stroke="#34d399" stroke-width="1.6"/>
-            <text x="307" y="64" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ZERO-LLM</text>
-            <text x="307" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Auth &amp; Router</text>
-            <text x="307" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Allow-list gate</text>
-          </g>
-
-          <line x1="392" y1="80" x2="426" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
-
-          <g>
-            <rect x="432" y="34" width="188" height="92" rx="14" fill="#151233" stroke="#a78bfa" stroke-width="1.6"/>
-            <text x="526" y="64" text-anchor="middle" fill="#a78bfa" font-family="monospace" font-size="11" font-weight="700">GROQ · 120B</text>
-            <text x="526" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">2-Stage Extractor</text>
-            <text x="526" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Intent + Pydantic v2</text>
-          </g>
-
-          <line x1="622" y1="80" x2="656" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
-
-          <g>
-            <rect x="662" y="34" width="160" height="92" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
-            <text x="742" y="64" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">CACHED FX</text>
-            <text x="742" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">FX Converter</text>
-            <text x="742" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Original + USD</text>
-          </g>
-
-          <line x1="824" y1="80" x2="858" y2="80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-c)"/>
-
-          <g>
-            <rect x="864" y="34" width="180" height="92" rx="14" fill="#1a1710" stroke="#fbbf24" stroke-width="1.6"/>
-            <text x="954" y="64" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="11" font-weight="700">GSPREAD API</text>
-            <text x="954" y="88" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Google Sheets</text>
-            <text x="954" y="108" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">1-row append + #N</text>
-          </g>
-
-          <!-- Bottom Sunday Digest loop -->
-          <path d="M 954 128 L 954 214 L 656 214" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
-          <g>
-            <rect x="372" y="176" width="278" height="74" rx="14" fill="#0d211d" stroke="#34d399" stroke-width="1.6"/>
-            <text x="511" y="203" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ASYNCIO.TO_THREAD · SUN 6 PM</text>
-            <text x="511" y="226" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Weekly Summary Task</text>
-            <text x="511" y="242" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">Reads ledger off the event loop</text>
-          </g>
-          <path d="M 370 214 L 99 214 L 99 132" stroke="#34d399" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr-g)"/>
-
-          <!-- Data packets moving through the pipeline -->
-          <circle r="6" fill="#38bdf8" opacity="0.95">
-            <animateMotion dur="4.8s" repeatCount="indefinite" path="M 184 80 L 218 80 L 426 80 L 656 80 L 858 80" />
-            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="4.8s" repeatCount="indefinite"/>
+          <!-- Data packets painted behind boxes so they never cover text -->
+          <circle r="5.5" fill="#38bdf8" opacity="0.95">
+            <animateMotion dur="4.8s" repeatCount="indefinite" path="M 184 68 L 858 68" />
           </circle>
-          <circle r="6" fill="#38bdf8" opacity="0.95">
-            <animateMotion dur="4.8s" begin="-2.4s" repeatCount="indefinite" path="M 184 80 L 218 80 L 426 80 L 656 80 L 858 80" />
-            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="4.8s" begin="-2.4s" repeatCount="indefinite"/>
+          <circle r="5.5" fill="#38bdf8" opacity="0.95">
+            <animateMotion dur="4.8s" begin="-2.4s" repeatCount="indefinite" path="M 184 68 L 858 68" />
           </circle>
           <circle r="5" fill="#34d399">
-            <animateMotion dur="6s" repeatCount="indefinite" path="M 954 128 L 954 214 L 656 214 L 370 214 L 99 214 L 99 132" />
+            <animateMotion dur="6s" repeatCount="indefinite" path="M 954 114 L 954 196 L 99 196 L 99 120" />
           </circle>
+
+          <!-- Top main flow boxes -->
+          <g>
+            <rect x="16" y="22" width="166" height="90" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="99" y="51" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">PTB v21</text>
+            <text x="99" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Telegram Bot</text>
+            <text x="99" y="95" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Long-polling</text>
+          </g>
+
+          <g>
+            <rect x="224" y="22" width="166" height="90" rx="14" fill="#101b33" stroke="#34d399" stroke-width="1.6"/>
+            <text x="307" y="51" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ZERO-LLM</text>
+            <text x="307" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Auth &amp; Router</text>
+            <text x="307" y="95" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Allow-list gate</text>
+          </g>
+
+          <g>
+            <rect x="432" y="22" width="188" height="90" rx="14" fill="#151233" stroke="#a78bfa" stroke-width="1.6"/>
+            <text x="526" y="51" text-anchor="middle" fill="#a78bfa" font-family="monospace" font-size="11" font-weight="700">GROQ · 120B</text>
+            <text x="526" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">2-Stage Extractor</text>
+            <text x="526" y="95" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Intent + Pydantic v2</text>
+          </g>
+
+          <g>
+            <rect x="662" y="22" width="160" height="90" rx="14" fill="#101b33" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="742" y="51" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">CACHED FX</text>
+            <text x="742" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">FX Converter</text>
+            <text x="742" y="95" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">Original + USD</text>
+          </g>
+
+          <g>
+            <rect x="864" y="22" width="180" height="90" rx="14" fill="#1a1710" stroke="#fbbf24" stroke-width="1.6"/>
+            <text x="954" y="51" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="11" font-weight="700">GSPREAD API</text>
+            <text x="954" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Google Sheets</text>
+            <text x="954" y="95" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="12">1-row append + #N</text>
+          </g>
+
+          <!-- Bottom Sunday Digest box -->
+          <g>
+            <rect x="372" y="158" width="278" height="74" rx="14" fill="#0d211d" stroke="#34d399" stroke-width="1.6"/>
+            <text x="511" y="185" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">ASYNCIO.TO_THREAD · SUN 6 PM</text>
+            <text x="511" y="208" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Weekly Summary Task</text>
+            <text x="511" y="224" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11">Reads ledger off the event loop</text>
+          </g>
         </svg>
       </div>
 
@@ -504,19 +505,17 @@
               <div style="font-size:0.74rem;color:var(--emerald)">Sunday · 6:00 PM America/Chicago · example figures</div>
             </div>
           </div>
-          <div class="tg-msg">
-            <div class="tg-sec">Week of Dec 14 – Dec 20</div>
-            <div>Groceries ············· $118.40</div>
-            <div>Food ·················· $76.50</div>
-            <div>Car ··················· $35.00</div>
-            <div class="tg-tot">Week total: $229.90</div>
-            <div class="tg-div"></div>
-            <div class="tg-sec">December so far (Dec 1 – Dec 20)</div>
-            <div>Groceries ············· $312.80</div>
-            <div>Food ·················· $194.20</div>
-            <div>Car ··················· $92.00</div>
-            <div class="tg-tot">Month total: $599.00</div>
-          </div>
+          <div class="tg-msg" style="white-space:pre"><span class="tg-sec">Week of Dec 14-20</span>
+Groceries  $118.40
+Food       $76.50
+Car        $35.00
+<span class="tg-tot">Total      $229.90</span>
+
+<span class="tg-sec">December so far (Dec 1-20)</span>
+Groceries  $312.80
+Food       $194.20
+Car        $92.00
+<span class="tg-tot">Total      $599.00</span></div>
         </div>
 
         <div class="card">
@@ -566,7 +565,7 @@
   </main>
 
   <footer class="bar">
-    <div class="brand"><span class="dot"></span> Expense Tracker Bot</div>
+    <div class="brand"><span class="dot"></span> Expense Tracker Bot <a class="repo-link" href="https://github.com/vinay3093/expense-tracker-bot" target="_blank" rel="noopener">GitHub ↗</a></div>
     <div class="dots" id="dots" aria-label="Slide navigation"></div>
     <div class="nav-btns">
       <button class="nav-btn" id="prevBtn" type="button">← Prev</button>
@@ -612,6 +611,7 @@
       prevBtn.disabled = idx === 0;
       prevBtn.style.opacity = idx === 0 ? "0.4" : "1";
       nextBtn.textContent = idx === slides.length - 1 ? "Restart ↺" : "Next →";
+      if (history.replaceState) history.replaceState(null, "", "#" + (idx + 1));
       if (idx === 2) typeOut(document.getElementById("typeMsg"));
     }
 
@@ -658,6 +658,16 @@
 
     const initial = parseInt(location.hash.replace("#", ""), 10);
     go(initial >= 1 && initial <= slides.length ? initial - 1 : 0);
+
+    // Touch swipe for mobile/tablet viewers
+    let touchX = null;
+    document.addEventListener("touchstart", function (e) { touchX = e.changedTouches[0].clientX; }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 50) go(dx < 0 ? (idx === slides.length - 1 ? 0 : idx + 1) : idx - 1);
+    }, { passive: true });
   </script>
 </body>
 </html>
